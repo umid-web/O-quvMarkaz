@@ -25,7 +25,7 @@ import RowMenu from '../../components/ui/RowMenu';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import useReceptionPermissions from '../../../Reception/useReceptionPermissions';
 import { useToast } from '../../components/ui/useToast';
-import { downloadCsv } from '../../utils/csv';
+import { downloadPdf } from '../../utils/pdf';
 import { formatNumber } from '../../utils/format';
 import { useStudents } from '../students/useStudents';
 import { useTeachers } from '../teachers/teachersStore';
@@ -273,7 +273,7 @@ const Groups = () => {
     toast.success(allowed.length === 1 ? `Holat o‘zgartirildi: ${GROUP_STATUSES[status].label}` : `${allowed.length} ta guruh holati o‘zgartirildi: ${GROUP_STATUSES[status].label}`);
   };
 
-  const exportCsv = () => {
+  const exportPdf = () => {
     if (!canExport) return;
     const source = selected.size ? groups.filter((g) => selected.has(g.code)) : filtered;
     const header = ['Guruh', 'Kurs', 'Kunlar va vaqt', 'Xona', 'Asosiy ustoz', 'Qo‘shimcha ustozlar', 'Faol talabalar', 'Sig‘im', 'Holati', 'Boshlangan sana'];
@@ -285,8 +285,8 @@ const Groups = () => {
         stats.activeStudents, g.capacity, GROUP_STATUSES[g.status].label, g.startDate,
       ];
     });
-    downloadCsv('guruhlar.csv', [header, ...body]);
-    toast.success(`${source.length} ta guruh CSV ga eksport qilindi`);
+    downloadPdf('guruhlar.pdf', [header, ...body]);
+    toast.success(`${source.length} ta guruh PDF ga eksport qilindi`);
   };
 
   const menuItems = (g) => [
@@ -310,7 +310,7 @@ const Groups = () => {
           <p>Guruhlar, dars jadvali va ularga biriktirilgan asosiy hamda qo‘shimcha ustozlar</p>
         </div>
         <div className="page-head__actions">
-          {canExport && <button type="button" className="btn btn--secondary" onClick={exportCsv} disabled={filtered.length === 0}>
+          {canExport && <button type="button" className="btn btn--secondary" onClick={exportPdf} disabled={filtered.length === 0}>
             <Download size={16} /> Eksport
           </button>}
           {canCreate && <button type="button" className="btn btn--primary" onClick={openCreate}>
@@ -384,7 +384,7 @@ const Groups = () => {
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => changeStatus([...selected], 'archived')}>
                 <Archive size={14} /> Arxivga
               </button>
-              <button type="button" className="btn btn--secondary btn--sm" onClick={exportCsv}>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={exportPdf}>
                 <Download size={14} /> Eksport
               </button>
               <button type="button" className="btn btn--danger btn--sm" onClick={() => requestDelete(groups.filter((g) => selected.has(g.code)))}>

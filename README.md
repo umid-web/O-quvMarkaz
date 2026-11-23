@@ -1,4 +1,4 @@
-﻿# EduControl Pro — o‘quv markazini boshqarish tizimi
+# EduControl Pro — o‘quv markazini boshqarish tizimi
 
 EduControl Pro talabalar, ustozlar, kurslar, guruhlar, dars jadvali, davomat, to‘lovlar, xarajatlar va ish haqini boshqarish uchun yaratilgan veb-ilova. Unda rollar bo‘yicha kirish, ichki chat, audio/video qo‘ng‘iroqlar, hisobotlar va faoliyat jurnali mavjud.
 
@@ -53,7 +53,7 @@ Ikkinchi terminal:
 npm run dev
 ```
 
-Vite terminalda ko‘rsatgan manzilni oching; odatda `http://localhost:5173`. Backend odatda `http://127.0.0.1:3001` da ishlaydi. Vite `/api` so‘rovlarini shu backendga uzatadi.
+Frontendni `http://127.0.0.1:5180` manzilida oching. Agar shu loyiha uchun Vite allaqachon ishlayotgan bo‘lsa, mavjud serverdan foydalaning. Portni boshqa dastur band qilgan bo‘lsa, uni bo‘shatib, `npm run dev` buyrug‘ini qayta bajaring. Backend odatda `http://127.0.0.1:3001` da ishlaydi. Vite `/api` so‘rovlarini shu backendga uzatadi.
 
 1. `.env` da belgilangan login va parol bilan kiring.
 2. Dastlabki owner hisob server ishga tushganda bir marta yaratiladi.
@@ -140,8 +140,8 @@ Hisobni asosiy yoki qo‘shimcha ustoz profiliga bog‘lash mumkin:
 | Modul | Admin manzili | Asosiy imkoniyatlar |
 | --- | --- | --- |
 | Boshqaruv paneli | `/admin/dashboard` | KPI, grafiklar, o‘quv va moliyaviy ko‘rsatkichlar, bugungi jadval, tezkor amallar |
-| Talabalar | `/admin/students` | Qo‘shish/tahrirlash, profil, qidiruv, holat va guruh filtrlari, saralash, sahifalash, ommaviy amallar, CSV |
-| Ustozlar | `/admin/teachers` | Shaxsiy ma’lumot, fan, guruh biriktirish, holat, maosh sharti, profil va CSV |
+| Talabalar | `/admin/students` | Qo‘shish/tahrirlash, profil, qidiruv, holat va guruh filtrlari, saralash, sahifalash, ommaviy amallar, PDF |
+| Ustozlar | `/admin/teachers` | Shaxsiy ma’lumot, fan, guruh biriktirish, holat, maosh sharti, profil va PDF |
 | Qo‘shimcha ustozlar | `/admin/support-teachers` | Yordamchi, mentor, o‘rinbosar profillari; guruhlar, ish kunlari va to‘lov shartlari |
 | Kurslar | `/admin/courses` | Kurs kartalari, fan, daraja, narx, davomiylik, dastur, holat va guruhlar haqida ma’lumot |
 | Guruhlar | `/admin/groups` | Kurs, kod, sig‘im, dars kunlari/vaqt/xona, asosiy va qo‘shimcha ustozlar |
@@ -152,14 +152,14 @@ Hisobni asosiy yoki qo‘shimcha ustoz profiliga bog‘lash mumkin:
 | Qarzdorlik | `/admin/debts` | Joriy qarzlar va to‘lov holati bo‘yicha ko‘rish |
 | Xarajatlar | `/admin/expenses` | Xarajat yozuvlari, toifa, sana, summa va eksport |
 | Ish haqi | `/admin/salaries` | Asosiy/qo‘shimcha ustozlar va xodimlar; oylik, avans, bonus, jarima, to‘lov tarixi |
-| Hisobotlar | `/admin/reports` | Umumiy, moliya, talabalar, davomat va guruhlar; davr tanlash, grafik, CSV va chop etish |
+| Hisobotlar | `/admin/reports` | Umumiy, moliya, talabalar, davomat va guruhlar; davr tanlash, grafik, PDF va chop etish |
 | Bildirishnomalar | `/admin/notifications` | Filtr, o‘qildi holati, tanlash, yashirish/o‘chirish; foydalanuvchi doirasidagi xabarlar |
 | Foydalanuvchilar va rollar | `/admin/users-roles` | Hisoblar, faol/bloklangan holat, ustozga bog‘lash, maxsus rollar va ruxsatlar matritsasi |
 | Sozlamalar | `/admin/settings` | Markaz rekvizitlari, tashqi ko‘rinish, moliya/davomat/bildirishnoma sozlamalari, sessiya/parol siyosati |
 | Faoliyat tarixi | `/admin/activity-log` | Amallar, foydalanuvchi, vaqt, o‘zgarish tafsilotlari va filtrlar |
 | Chat | `/admin/chat` | Umumiy va shaxsiy suhbatlar, javob berish, reaksiyalar, o‘qilganlik va onlayn holat, qo‘ng‘iroqlar |
 
-CSV, ommaviy amallar va qaytarish imkoniyati tegishli sahifa va ruxsat doirasida ishlaydi; har bir modul barcha amallarni qo‘llamaydi.
+PDF, ommaviy amallar va qaytarish imkoniyati tegishli sahifa va ruxsat doirasida ishlaydi; har bir modul barcha amallarni qo‘llamaydi.
 
 ### Talabalar va o‘quv jarayoni
 
@@ -189,7 +189,7 @@ Davomat va dars holatini faqat guruhning belgilangan dars kunida, dars boshlanga
 
 Markaz nomi, aloqa ma’lumotlari, ish kunlari/soati, tema, interfeys zichligi, valyuta, to‘lov usullari va boshqa sozlamalar mavjud. Yorug‘ va qorong‘i mavzu qo‘llanadi. Interfeys asosan o‘zbek tilida.
 
-Sozlamalar JSON faylga chiqarilishi va qayta yuklanishi mumkin. **Bu butun SQLite bazasining backup/restore tizimi emas.** CSV eksportlar Excel formulasi sifatida bajarilishi mumkin bo‘lgan prefikslarni neytrallaydi; UTF-8 BOM o‘zbekcha belgilar uchun ishlatiladi.
+Sozlamalar JSON faylga chiqarilishi va qayta yuklanishi mumkin. **Bu butun SQLite bazasining backup/restore tizimi emas.** PDF eksportlar Excel formulasi sifatida bajarilishi mumkin bo‘lgan prefikslarni neytrallaydi; UTF-8 BOM o‘zbekcha belgilar uchun ishlatiladi.
 
 ## Hisoblash qoidalari
 
@@ -332,7 +332,7 @@ Backend `.env` fayli: `Back-end/.env`.
 | `API_HOST` | `127.0.0.1` | Tinglash manzili |
 | `API_PORT` | `3001` | API porti; 0 testlarda avtomatik port uchun |
 | `SQLITE_FILE` | `Back-end/data/educontrol.sqlite` | Ishchi katalogga nisbatan yoki mutlaq baza yo‘li |
-| `APP_ORIGINS` | localhost 5173/5174 variantlari | Vergul bilan ajratilgan aniq ruxsatli originlar |
+| `APP_ORIGINS` | localhost 5173/5174/5175 variantlari | Vergul bilan ajratilgan aniq ruxsatli originlar |
 | `COOKIE_SAME_SITE` | `Lax` | `Strict`, `Lax`, `None`; `None` Secure cookie talab qiladi |
 | `BOOTSTRAP_ADMIN_USERNAME` | `.env.example` da `admin` | Birinchi owner loginini yaratish |
 | `BOOTSTRAP_ADMIN_PASSWORD` | Bo‘sh | Birinchi owner paroli; kamida 10 belgi |
@@ -451,7 +451,7 @@ src/
     pages/              O‘quv, moliya va tizim modullari
     activity/           Faoliyat va bildirishnomalar mantig‘i
     data/               Dashboard hisoblari va variantlari
-    utils/              Pul/sana/telefon va CSV yordamchilari
+    utils/              Pul/sana/telefon va PDF yordamchilari
     styles/             Umumiy uslublar va tema tokenlari
 public/theme-init.js     Tema boshlang‘ich yuklanishi
 dist/                    Frontend build natijasi

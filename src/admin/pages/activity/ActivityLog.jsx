@@ -31,7 +31,7 @@ import {
 } from '../../activity/meta';
 import { clearActivities, useActivities } from '../../activity/activityStore';
 import { formatStamp, timeAgo, toDayKey, todayKey } from '../../activity/time';
-import { downloadCsv } from '../../utils/csv';
+import { downloadPdf } from '../../utils/pdf';
 import { formatNumber } from '../../utils/format';
 import '../../activity/pageKit.scss';
 import './ActivityLog.scss';
@@ -145,7 +145,7 @@ const ActivityLog = () => {
     
   };
 
-  const exportCsv = () => {
+  const exportPdf = () => {
     const header = ['Vaqt', 'Foydalanuvchi', 'Rol', 'Bo‘lim', 'Amal', 'Tavsif', 'Obyekt ID', 'O‘zgarishlar'];
     const body = filtered.map((a) => [
       formatStamp(a.at),
@@ -157,8 +157,8 @@ const ActivityLog = () => {
       a.entityId,
       a.changes.map((c) => `${c.label}: ${c.from} → ${c.to}`).join('; '),
     ]);
-    downloadCsv('faoliyat-tarixi.csv', [header, ...body]);
-    toast.success(`${filtered.length} ta yozuv CSV ga eksport qilindi`);
+    downloadPdf('faoliyat-tarixi.pdf', [header, ...body]);
+    toast.success(`${filtered.length} ta yozuv PDF ga eksport qilindi`);
   };
 
   const doClear = () => {
@@ -178,7 +178,7 @@ const ActivityLog = () => {
           <p>{canClear ? 'Tizimdagi barcha foydalanuvchilarning faoliyat tarixi' : 'O‘zingizga tegishli amallar va o‘zgarishlar tarixi'}</p>
         </div>
         <div className="pk-head__actions">
-          <button type="button" className="btn btn--secondary" onClick={exportCsv} disabled={filtered.length === 0}>
+          <button type="button" className="btn btn--secondary" onClick={exportPdf} disabled={filtered.length === 0}>
             <Download size={16} /> Eksport
           </button>
           {canClear && <button type="button" className="btn btn--secondary" onClick={() => setConfirmClear(true)} disabled={all.length === 0}>

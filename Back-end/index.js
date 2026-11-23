@@ -1,12 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { db } from './database.js';
 import { PORT, HOST } from './config.js';
-import { hashPassword } from './security.js';
-import { nowIso } from './audit.js';
-import { handler } from './routes.js';
-import { migrateAdminAccountCreation, migrateEmployeeChatAccess, migrateInvitedAccountsToActive, migrateTeacherGroupAccess } from './migrations.js';
+import { fail } from './http.js';
 import { createApplicationServer, safeErrorDetails } from './serverLifecycle.js';
-const bootstrap = async () => {
+const bootstrap = async (db) => {
   const owner = db.prepare("SELECT id FROM accounts WHERE role_id = 'owner' LIMIT 1").get();
   if (owner) return;
   const username = process.env.BOOTSTRAP_ADMIN_USERNAME;
@@ -19,13 +15,25 @@ const bootstrap = async () => {
     console.error('BOOTSTRAP_ADMIN_USERNAME must be 3–80 letters, digits, dot, underscore, or hyphen.');
     throw Object.assign(new Error('Initial administrator username is invalid.'), { code: 'ERR_BOOTSTRAP_CONFIG' });
   }
+  const { hashPassword } = await import('./security.js');
+  const passwordHash = await hashPassword(password);
+  if (finishing) return;
   db.prepare('INSERT INTO accounts (id, username, password_hash, role_id, active, created_at) VALUES (?, ?, ?, ?, 1, ?)')
-    .run(randomUUID(), username, await hashPassword(password), 'owner', nowIso());
+    .run(randomUUID(), username, passwordHash, 'owner', new Date().toISOString());
   console.log('Created the initial administrator account.');
 };
 
-const application = createApplicationServer({ handler, closeResources: () => db.close(), onFatalError: () => finish(1, 'server_error') });
+let db;
+let routeHandler;
 let finishing;
+const application = createApplicationServer({
+  handler: (req, res) => {
+    if (!routeHandler) throw fail(503, 'server_starting', 'Server ishga tushmoqda.');
+    return routeHandler(req, res);
+  },
+  closeResources: () => db?.close(),
+  onFatalError: () => finish(1, 'server_error'),
+});
 function finish(exitCode, reason) {
   if (!finishing) {
     finishing = application.shutdown(reason).then(() => process.exit(exitCode), () => process.exit(1));
@@ -35,8 +43,14 @@ function finish(exitCode, reason) {
 process.on('SIGINT', () => { void finish(0, 'SIGINT'); });
 process.on('SIGTERM', () => { void finish(0, 'SIGTERM'); });
 
-try {
-  await bootstrap();
+async function start() {
+  const address = await application.listen({ port: PORT, host: HOST });
+  ({ db } = await import('./database.js'));
+  await bootstrap(db);
+  if (finishing) return;
+  const { migrateAdminAccountCreation, migrateEmployeeChatAccess, migrateInvitedAccountsToActive, migrateTeacherGroupAccess } = await import('./migrations.js');
+  const { handler } = await import('./routes.js');
+  if (finishing) return;
   migrateEmployeeChatAccess();
   migrateAdminAccountCreation();
   migrateInvitedAccountsToActive();
@@ -44,9 +58,17 @@ try {
   // A fresh application run must require a fresh sign-in, rather than reuse
   // cookies issued by an earlier server process.
   db.prepare('DELETE FROM sessions').run();
-  const address = await application.listen({ port: PORT, host: HOST });
+  routeHandler = handler;
   console.log(`EduControl API listening on http://${HOST}:${address.port}`);
+}
+
+try {
+  await start();
 } catch (error) {
-  console.error(JSON.stringify({ time: new Date().toISOString(), event: 'startup_failed', ...safeErrorDetails(error) }));
+  if (error.code === 'EADDRINUSE') {
+    console.error(`EduControl API: ${PORT}-port band. API avvaldan ishlayotgan bo‘lsa, mavjud serverdan foydalaning.`);
+  } else {
+    console.error(JSON.stringify({ time: new Date().toISOString(), event: 'startup_failed', ...safeErrorDetails(error) }));
+  }
   await finish(1, 'startup_failure');
 }

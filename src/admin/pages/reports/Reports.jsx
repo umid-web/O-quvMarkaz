@@ -30,7 +30,7 @@ import {
 import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
 import { useToast } from '../../components/ui/useToast';
-import { downloadCsv } from '../../utils/csv';
+import { downloadPdf } from '../../utils/pdf';
 import { formatDate, formatMoney, formatSom } from '../../utils/format';
 import { useStudents } from '../students/useStudents';
 import { PAYMENT_STATUSES, STATUSES, getPaymentStatus } from '../students/studentsData';
@@ -246,7 +246,7 @@ const Reports = () => {
 
   const periodLabel = `${formatDate(data.from)} – ${formatDate(data.to)}`;
 
-  const exportCsv = () => {
+  const exportPdf = () => {
     const head = [['Markaz', orgName], ['Bo‘lim', SECTIONS.find((s) => s.id === section)?.label], ['Davr', periodLabel], []];
     let rows = head;
     if (section === 'finance' || section === 'overview') {
@@ -284,8 +284,8 @@ const Reports = () => {
         ...data.groupRows.map((g) => [g.code, g.course, g.activeStudents, g.capacity, g.fill, g.revenue, g.debt, g.attRate ?? '']),
       ];
     }
-    downloadCsv(`hisobot-${section}-${data.from}-${data.to}.csv`, rows);
-    toast.success('CSV yuklab olindi');
+    downloadPdf(`hisobot-${section}-${data.from}-${data.to}.pdf`, rows);
+    toast.success('PDF yuklab olindi');
   };
 
   const printReport = () => window.print();
@@ -310,8 +310,8 @@ const Reports = () => {
           <input type="date" className="input" value={to} min={from} onChange={(e) => setCustomTo(e.target.value)} aria-label="Tugash" />
         </div>
         <div className="reports-toolbar__actions">
-          <button type="button" className="btn btn--secondary" onClick={exportCsv}>
-            <Download size={16} /> CSV
+          <button type="button" className="btn btn--secondary" onClick={exportPdf}>
+            <Download size={16} /> PDF
           </button>
           <button type="button" className="btn btn--primary" onClick={printReport}>
             <Printer size={16} /> Chop etish

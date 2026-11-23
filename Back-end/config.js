@@ -6,7 +6,7 @@ export const HOST = process.env.API_HOST || '127.0.0.1';
 export const COOKIE = 'educontrol_session';
 export const COOKIE_SAME_SITE = (process.env.COOKIE_SAME_SITE || 'Lax').trim();
 if (!['Strict', 'Lax', 'None'].includes(COOKIE_SAME_SITE)) throw new Error('COOKIE_SAME_SITE must be Strict, Lax, or None.');
-export const origins = new Set((process.env.APP_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174').split(',').map((value) => value.trim()).filter(Boolean));
+export const origins = new Set((process.env.APP_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:5175,http://127.0.0.1:5175,http://localhost:5180,http://127.0.0.1:5180').split(',').map((value) => value.trim()).filter(Boolean));
 if (process.env.NODE_ENV === 'production') {
   if (!process.env.APP_ORIGINS || !origins.size) throw new Error('Production requires explicit HTTPS APP_ORIGINS.');
   for (const origin of origins) {

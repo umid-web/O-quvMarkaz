@@ -23,7 +23,7 @@ import QuickActions from '../components/QuickActions';
 import { getPeriodLabel, REVENUE_PERIODS } from '../data/dashboardOptions';
 import { buildDashboardData } from '../data/dashboardData';
 import { formatMoney } from '../utils/format';
-import { downloadCsv } from '../utils/csv';
+import { downloadPdf } from '../utils/pdf';
 import { useStudents } from './students/useStudents';
 import { isoDate, useExpenses, usePayments } from './finance/financeStore';
 import { useTeachers } from './teachers/teachersStore';
@@ -88,7 +88,7 @@ const Dashboard = () => {
       [`Tushum — ${periodLabel} `, formatMoney(stats.periodIncome)],
       ['Qarzdorlik ', formatMoney(stats.unpaidDebts)],
     ];
-    downloadCsv('dashboard_statistika.csv', rows);
+    downloadPdf('dashboard_statistika.pdf', rows);
   };
 
   return (

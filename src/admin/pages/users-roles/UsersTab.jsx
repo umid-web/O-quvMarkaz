@@ -22,7 +22,7 @@ import Modal from '../../components/ui/Modal';
 import RowMenu from '../../components/ui/RowMenu';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/useToast';
-import { downloadCsv } from '../../utils/csv';
+import { downloadPdf } from '../../utils/pdf';
 import { formatDate, formatDateTime, formatNumber, formatPhone } from '../../utils/format';
 import UserFormModal from './UserFormModal';
 import UserDrawer from './UserDrawer';
@@ -253,15 +253,15 @@ const UsersTab = ({ access }) => {
 
   const resetPassword = (u) => setForm({ open: true, user: u });
 
-  const exportCsv = () => {
+  const exportPdf = () => {
     const source = selected.size ? list.filter((u) => selected.has(u.id)) : filtered;
     const header = ['ID', 'Familiya', 'Ism', 'Login', 'Telefon', 'Rol', 'Holati', 'Oxirgi kirish', 'Qo‘shilgan sana', 'Izoh'];
     const body = source.map((u) => [
       u.id, u.lastName, u.firstName, u.login || u.email?.split('@')[0] || '', formatPhone(u.phone), accountOptionLabel(u, roles), USER_STATUSES[u.status].label,
       u.lastLoginAt ? formatDateTime(u.lastLoginAt) : '', formatDate(u.createdAt), u.note,
     ]);
-    downloadCsv('foydalanuvchilar.csv', [header, ...body]);
-    toast.success(`${source.length} ta foydalanuvchi CSV ga eksport qilindi`);
+    downloadPdf('foydalanuvchilar.pdf', [header, ...body]);
+    toast.success(`${source.length} ta foydalanuvchi PDF ga eksport qilindi`);
   };
 
   const menuItems = (u) => [
@@ -283,7 +283,7 @@ const UsersTab = ({ access }) => {
   return (
     <>
       <div className="users-toolbar-actions">
-        <button type="button" className="btn btn--secondary" onClick={exportCsv} disabled={filtered.length === 0}>
+        <button type="button" className="btn btn--secondary" onClick={exportPdf} disabled={filtered.length === 0}>
           <Download size={16} /> Eksport
         </button>
         <button type="button" className="btn btn--primary" onClick={openCreate} disabled={!canCreate}>
@@ -346,7 +346,7 @@ const UsersTab = ({ access }) => {
               <button type="button" className="btn btn--secondary btn--sm" disabled={!canEdit} onClick={() => setBulkRole(true)}>
                 <ShieldCheck size={14} /> Rolni o‘zgartirish
               </button>
-              <button type="button" className="btn btn--secondary btn--sm" onClick={exportCsv}>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={exportPdf}>
                 <Download size={14} /> Eksport
               </button>
               <button type="button" className="btn btn--danger btn--sm" disabled={!canDelete} onClick={() => setToDelete(list.filter((u) => selected.has(u.id)))}>

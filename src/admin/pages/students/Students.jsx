@@ -25,7 +25,7 @@ import Avatar from '../../components/ui/Avatar';
 import RowMenu from '../../components/ui/RowMenu';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/useToast';
-import { downloadCsv } from '../../utils/csv';
+import { downloadPdf } from '../../utils/pdf';
 import { formatDate, formatNumber, formatPhone, formatSom } from '../../utils/format';
 import { isoDate, usePayments } from '../finance/financeStore';
 import StudentFormModal from './StudentFormModal';
@@ -254,7 +254,7 @@ const Students = () => {
     );
   };
 
-  const exportCsv = () => {
+  const exportPdf = () => {
     if (!canExport) return;
     const source = selected.size ? students.filter((s) => selected.has(s.id)) : filtered;
     const header = ['ID', 'Familiya', 'Ism', 'Jinsi', 'Tug‘ilgan sana', 'Telefon', 'Ota-ona telefoni', 'Kurs', 'Guruh', 'Holati', 'To‘lov holati', 'Oylik to‘lov (so‘m)', 'Qarz (so‘m)', 'Davomat (%)', 'Qo‘shilgan sana', 'Manzil'];
@@ -265,8 +265,8 @@ const Students = () => {
       s.course, s.group, STATUSES[s.status].label, PAYMENT_STATUSES[getPaymentStatus(s)].label,
       s.monthlyFee, s.debt, s.attendance, formatDate(s.enrolledAt), s.address,
     ]);
-    downloadCsv('talabalar.csv', [header, ...body]);
-    toast.success(`${source.length} ta talaba CSV ga eksport qilindi`);
+    downloadPdf('talabalar.pdf', [header, ...body]);
+    toast.success(`${source.length} ta talaba PDF ga eksport qilindi`);
   };
 
   const menuItems = (s) => [
@@ -291,7 +291,7 @@ const Students = () => {
           <p>O‘quv markazidagi barcha talabalar: qidirish, filtrlash va boshqarish</p>
         </div>
         <div className="page-head__actions">
-          {canExport && <button type="button" className="btn btn--secondary" onClick={exportCsv} disabled={filtered.length === 0}>
+          {canExport && <button type="button" className="btn btn--secondary" onClick={exportPdf} disabled={filtered.length === 0}>
             <Download size={16} /> Eksport
           </button>}
           {canCreate && <button type="button" className="btn btn--primary" onClick={() => setForm({ open: true, student: null })}>
@@ -366,7 +366,7 @@ const Students = () => {
               {canEdit && <button type="button" className="btn btn--secondary btn--sm" onClick={() => changeStatus([...selected], 'frozen')}>
                 <Snowflake size={14} /> Muzlatish
               </button>}
-              {canExport && <button type="button" className="btn btn--secondary btn--sm" onClick={exportCsv}>
+              {canExport && <button type="button" className="btn btn--secondary btn--sm" onClick={exportPdf}>
                 <Download size={14} /> Eksport
               </button>}
               {canDelete && <button type="button" className="btn btn--danger btn--sm" onClick={() => setToDelete(students.filter((s) => selected.has(s.id)))}>

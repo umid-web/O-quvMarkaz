@@ -30,7 +30,7 @@ import Avatar from '../../components/ui/Avatar';
 import RowMenu from '../../components/ui/RowMenu';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/useToast';
-import { downloadCsv } from '../../utils/csv';
+import { downloadPdf } from '../../utils/pdf';
 import { formatDate, formatMoney, formatNumber, formatPhone, formatSom } from '../../utils/format';
 import { useStudents } from '../students/useStudents';
 import SupportTeacherFormModal from './SupportTeacherFormModal';
@@ -210,7 +210,7 @@ const SupportTeachers = () => {
     );
   };
 
-  const exportCsv = () => {
+  const exportPdf = () => {
     const source = selected.size ? list.filter((p) => selected.has(p.id)) : filtered;
     const header = ['ID', 'Familiya', 'Ism', 'Jinsi', 'Tug‘ilgan sana', 'Telefon', 'Roli', 'Fanlari', 'Guruhlar', 'Talabalar soni', 'Holati', 'To‘lov turi', 'To‘lov qiymati', 'Taxminiy oylik (so‘m)', 'Ishga kirgan sana', 'Manzil'];
     const body = source.map((p) => {
@@ -222,8 +222,8 @@ const SupportTeachers = () => {
         p.payValue, canSeeEmployeeSalary('support', p.id) ? st.pay : '', formatDate(p.startedAt), p.address,
       ];
     });
-    downloadCsv('qoshimcha-ustozlar.csv', [header, ...body]);
-    toast.success(`${source.length} ta qo‘shimcha ustoz CSV ga eksport qilindi`);
+    downloadPdf('qoshimcha-ustozlar.pdf', [header, ...body]);
+    toast.success(`${source.length} ta qo‘shimcha ustoz PDF ga eksport qilindi`);
   };
 
   const menuItems = (p) => receptionView ? [{ label: 'Profil', icon: Eye, onClick: () => setViewId(p.id) }] : [
@@ -245,7 +245,7 @@ const SupportTeachers = () => {
           <p>Yordamchi ustozlar, mentorlar va o‘rinbosarlar: guruhlarga biriktirish va to‘lovni boshqarish</p>
         </div>
         <div className="page-head__actions">
-          <button type="button" className="btn btn--secondary" onClick={exportCsv} disabled={filtered.length === 0}>
+          <button type="button" className="btn btn--secondary" onClick={exportPdf} disabled={filtered.length === 0}>
             <Download size={16} /> Eksport
           </button>
           <button type="button" className="btn btn--primary" onClick={openCreate}>
@@ -322,7 +322,7 @@ const SupportTeachers = () => {
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => changeStatus([...selected], 'vacation')}>
                 <Plane size={14} /> Ta‘tilga chiqarish
               </button>
-              <button type="button" className="btn btn--secondary btn--sm" onClick={exportCsv}>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={exportPdf}>
                 <Download size={14} /> Eksport
               </button>
               <button type="button" className="btn btn--danger btn--sm" onClick={() => setToDelete(list.filter((p) => selected.has(p.id)))}>

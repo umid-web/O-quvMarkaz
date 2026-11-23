@@ -5,7 +5,7 @@ import Card from '../../components/Card';
 import Modal from '../../components/ui/Modal';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/useToast';
-import { downloadCsv } from '../../utils/csv';
+import { downloadPdf } from '../../utils/pdf';
 import { formatDate, formatMoney, formatSom } from '../../utils/format';
 import { useStudents } from '../students/useStudents';
 import { FinTabs, PaymentModal } from './Finance';
@@ -87,7 +87,7 @@ const Payments = () => {
       <div className="page-head">
         <div><h1>To‘lovlar</h1><p>Qabul qilingan to‘lovlar tarixi va cheklar</p></div>
         <div className="page-head__actions">
-          {canExport && <button type="button" className="btn btn--secondary" onClick={() => downloadCsv('tolovlar.csv', [['Chek', 'Sana', 'Talaba', 'Guruh', 'Usul', 'Summa'], ...rows.map((p) => [p.id, formatDate(p.date), p.name, p.group, p.method, p.amount])])}><Download size={16} /> CSV</button>}
+          {canExport && <button type="button" className="btn btn--secondary" onClick={() => downloadPdf('tolovlar.pdf', [['Chek', 'Sana', 'Talaba', 'Guruh', 'Usul', 'Summa'], ...rows.map((p) => [p.id, formatDate(p.date), p.name, p.group, p.method, p.amount])])}><Download size={16} /> PDF</button>}
           {canCreate && <button type="button" className="btn btn--primary" onClick={() => setPayOpen(true)}><Plus size={16} /> To‘lov qabul qilish</button>}
         </div>
       </div>

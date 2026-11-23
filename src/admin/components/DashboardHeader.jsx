@@ -33,7 +33,7 @@ const DashboardHeader = ({ period, setPeriod, onRefresh, onExport }) => {
         </button>
         <button type="button" className="btn btn--primary" onClick={onExport}>
           <Download size={16} />
-          Eksport
+          PDF yuklab olish
         </button>
       </div>
     </header>

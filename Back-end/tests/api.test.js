@@ -9,8 +9,9 @@ import { once } from 'node:events';
 
 test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'educontrol-test-'));
+  const env = { ...process.env, API_PORT: '0', API_HOST: '127.0.0.1', SQLITE_FILE: join(dir, 'test.sqlite'), BOOTSTRAP_ADMIN_USERNAME: 'testadmin', BOOTSTRAP_ADMIN_PASSWORD: 'Test-password-123' };
   const child = spawn(process.execPath, ['Back-end/index.js'], {
-    env: { ...process.env, API_PORT: '0', API_HOST: '127.0.0.1', SQLITE_FILE: join(dir, 'test.sqlite'), BOOTSTRAP_ADMIN_USERNAME: 'testadmin', BOOTSTRAP_ADMIN_PASSWORD: 'Test-password-123' },
+    env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   t.after(async () => {
@@ -56,6 +57,11 @@ test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation
   assert.equal(login.status, 200);
   const cookie = login.cookie;
   assert.ok(cookie);
+  const secondServer = spawn(process.execPath, ['Back-end/index.js'], {
+    env: { ...env, API_PORT: new URL(base).port },
+    stdio: ['ignore', 'ignore', 'ignore'],
+  });
+  assert.deepEqual(await once(secondServer, 'exit'), [1, null]);
   const session = await request('/auth/session', { cookie });
   assert.equal(session.status, 200);
   assert.deepEqual(session.data.user, login.data.user);

@@ -7,7 +7,7 @@ import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
 import Modal from '../../components/ui/Modal';
 import { useToast } from '../../components/ui/useToast';
-import { downloadCsv } from '../../utils/csv';
+import { downloadPdf } from '../../utils/pdf';
 import { formatDate, formatMoney, formatPhone, formatSom } from '../../utils/format';
 import { useStudents } from '../students/useStudents';
 import { PAYMENT_STATUSES, getPaymentStatus } from '../students/studentsData';
@@ -203,7 +203,7 @@ const Finance = ({ view = 'overview' }) => {
       )}
 
       {view === 'debts' && (
-        <Card className="students-card" title="Qarzdor talabalar" actions={<button type="button" className="btn btn--secondary btn--sm" onClick={() => downloadCsv('qarzdorlar.csv', [['Talaba', 'Guruh', 'Ota-ona tel.', 'Qarz'], ...debtRows.map((s) => [fullName(s), s.group, formatPhone(s.parentPhone), s.debt])])}><Download size={15} /> CSV</button>}>
+        <Card className="students-card" title="Qarzdor talabalar" actions={<button type="button" className="btn btn--secondary btn--sm" onClick={() => downloadPdf('qarzdorlar.pdf', [['Talaba', 'Guruh', 'Ota-ona tel.', 'Qarz'], ...debtRows.map((s) => [fullName(s), s.group, formatPhone(s.parentPhone), s.debt])])}><Download size={15} /> PDF</button>}>
           <Toolbar options={[['all', 'Hammasi'], ['unpaid', 'Qarzdor'], ['partial', 'Qisman']]} placeholder="Talaba yoki guruh…" />
           <div className="table-wrap">
             <table className="data-table">

@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Banknote, ChevronsUpDown, Download, Pencil, Plus, S
 import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
 import { useToast } from '../../components/ui/useToast';
-import { downloadCsv } from '../../utils/csv';
+import { downloadPdf } from '../../utils/pdf';
 import { formatDate, formatMoney, formatSom } from '../../utils/format';
 import { ExpenseModal, FinTabs } from './Finance';
 import { EXPENSE_CATEGORIES, categoryLabel, isoDate, useExpenses, usePayments } from './financeStore';
@@ -62,7 +62,7 @@ const Expenses = () => {
       <div className="page-head">
         <div><h1>Xarajatlar</h1><p>Markaz xarajatlari nazorati va tahlili</p></div>
         <div className="page-head__actions">
-          <button type="button" className="btn btn--secondary" onClick={() => downloadCsv('xarajatlar.csv', [['Sana', 'Nomi', 'Toifa', 'Summa', 'Izoh'], ...rows.map((e) => [formatDate(e.date), e.title, categoryLabel(e.category), e.amount, e.note ?? ''])])}><Download size={16} /> CSV</button>
+          <button type="button" className="btn btn--secondary" onClick={() => downloadPdf('xarajatlar.pdf', [['Sana', 'Nomi', 'Toifa', 'Summa', 'Izoh'], ...rows.map((e) => [formatDate(e.date), e.title, categoryLabel(e.category), e.amount, e.note ?? ''])])}><Download size={16} /> PDF</button>
           <button type="button" className="btn btn--primary" onClick={() => setModal('new')}><Plus size={16} /> Xarajat qo‘shish</button>
         </div>
       </div>

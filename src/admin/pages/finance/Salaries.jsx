@@ -1,6 +1,6 @@
 import { memoryCache, sessionIdentity } from '../../../api/memoryStore.js';
 import { useMemo, useState } from 'react';
-import { Banknote, Download, History, Plus, Search, Trash2, Users, Wallet, AlertTriangle } from 'lucide-react';
+import { Banknote, CalendarDays, Download, History, Plus, Search, Trash2, Users, Wallet, AlertTriangle } from 'lucide-react';
 import { useEffect } from 'react';
 import { useCurrentTime } from '../../useCurrentTime';
 import StatCard from '../../components/StatCard';
@@ -8,7 +8,7 @@ import Card from '../../components/Card';
 import Avatar from '../../components/ui/Avatar';
 import Modal from '../../components/ui/Modal';
 import { useToast } from '../../components/ui/useToast';
-import { downloadCsv } from '../../utils/csv';
+import { downloadPdf } from '../../utils/pdf';
 import { formatDate, formatMoney, formatSom } from '../../utils/format';
 import { useStudents } from '../students/useStudents';
 import { loadTeachers } from '../teachers/teachersStore';
@@ -24,6 +24,7 @@ import { METHODS, isoDate } from './financeStore';
 import { KINDS, SALARY_STATUSES, calcSalary, useSalary } from './salaryStore';
 import '../students/Students.scss';
 import './Finance.scss';
+import './Salaries.scss';
 
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 
@@ -107,12 +108,12 @@ const Salaries = () => {
   };
 
   return (
-    <div className="students-page finance-page">
+    <div className="students-page finance-page salaries-page">
       <div className="page-head">
-        <div><h1>Xodimlar ish haqi</h1><p>Ustozlar, qo‘shimcha ustozlar va xodimlarning oylik hisobi</p></div>
+        <div><span className="salary-eyebrow">MOLIYA / ISH HAQI</span><h1>Xodimlar ish haqi</h1><p>Oylik hisoblar, to‘lovlar va qoldiqlar — bir joyda.</p></div>
         <div className="page-head__actions">
-          <select className="input" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Oy">{months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select>
-          <button type="button" className="btn btn--secondary" disabled={loadStatus !== 'ready' || !rows.length} onClick={() => downloadCsv(`ish-haqi-${month}.csv`, [['Ustoz', 'Hisoblangan', 'Bonus', 'Ushlanma', 'Jami', 'To‘langan', 'Qoldiq', 'Holat'], ...rows.map((r) => [teacherName(r.t), r.base, r.bonus, r.penalty, r.due, r.paid, r.left, SALARY_STATUSES[r.status].label])])}><Download size={16} /> CSV</button>
+          <label className="salary-month"><CalendarDays size={18} aria-hidden="true" /><select className="input" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Hisob oyi">{months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select></label>
+          <button type="button" className="btn btn--secondary" disabled={loadStatus !== 'ready' || !rows.length} onClick={() => downloadPdf(`ish-haqi-${month}.pdf`, [['Ustoz', 'Hisoblangan', 'Bonus', 'Ushlanma', 'Jami', 'To‘langan', 'Qoldiq', 'Holat'], ...rows.map((r) => [teacherName(r.t), r.base, r.bonus, r.penalty, r.due, r.paid, r.left, SALARY_STATUSES[r.status].label])])}><Download size={16} /> PDF</button>
         </div>
       </div>
       <FinTabs />
@@ -132,18 +133,18 @@ const Salaries = () => {
         <StatCard title="Maosh olmaganlar" value={`${count('unpaid')} / ${rows.length}`} icon={Users} tone="danger" />
       </div>
 
-      <Card className="students-card" title={`${monthLabel} · ish haqi qaydnomasi`}>
+      <Card className="students-card salary-register" title="Ish haqi qaydnomasi" subtitle={`${monthLabel} · ${rows.length} nafar xodim`} actions={<span className="salary-register__count">{visible.length} ta natija</span>}>
         <div className="toolbar">
           <div className="status-tabs">
             {[['all', 'Hammasi', rows.length], ...Object.entries(SALARY_STATUSES).map(([k, v]) => [k, v.label, count(k)])].map(([v, l, n]) => (
-              <button key={v} type="button" className={status === v ? 'status-tab is-active' : 'status-tab'} onClick={() => setStatus(v)}>{l}<span className="status-tab__count">{n}</span></button>
+              <button key={v} type="button" aria-pressed={status === v} className={status === v ? 'status-tab is-active' : 'status-tab'} onClick={() => setStatus(v)}>{l}<span className="status-tab__count">{n}</span></button>
             ))}
           </div>
-          <div className="toolbar__search"><Search size={16} className="toolbar__search-icon" aria-hidden="true" /><input className="input" placeholder="Ustoz qidirish…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <div className="toolbar__search"><Search size={17} className="toolbar__search-icon" aria-hidden="true" /><input className="input" aria-label="Xodimni qidirish" placeholder="Xodim ismini qidiring…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>
         <div className="table-wrap">
           <table className="data-table">
-            <thead><tr><th>Ustoz</th><th>Hisob-kitob</th><th style={{ minWidth: 190 }}>To‘langan</th><th>Holat</th><th style={{ textAlign: 'right' }}>Qoldiq</th><th><span className="sr-only">Amallar</span></th></tr></thead>
+            <thead><tr><th>Xodim</th><th>Hisoblangan</th><th style={{ minWidth: 190 }}>To‘lov holati</th><th>Holat</th><th style={{ textAlign: 'right' }}>Qoldiq</th><th><span className="sr-only">Amallar</span></th></tr></thead>
             <tbody>
               {visible.map((r) => {
                 const st = SALARY_STATUSES[r.status];
@@ -152,7 +153,7 @@ const Salaries = () => {
                     <td><div className="sal-person"><Avatar firstName={r.t.firstName} lastName={r.t.lastName} /><div><strong>{teacherName(r.t)}</strong><span className="data-table__muted">{r.t.roleName} · {r.t.salaryType === 'percent' ? `${r.t.salaryValue}%` : r.t.salaryType === 'perLesson' ? 'Darsbay' : 'Oylik'}</span></div></div></td>
                     <td><div className="sal-calc">
                       <strong>{formatSom(r.due)}</strong>
-                      <span className="data-table__muted">{formatMoney(r.base)}{r.bonus > 0 && <em className="sal-plus"> +{formatMoney(r.bonus)}</em>}{r.penalty > 0 && <em className="debt"> −{formatMoney(r.penalty)}</em>}</span>
+                      <span className="data-table__muted">Asosiy: {formatMoney(r.base)}{r.bonus > 0 && <em className="sal-plus"> +{formatMoney(r.bonus)}</em>}{r.penalty > 0 && <em className="debt"> −{formatMoney(r.penalty)}</em>}</span>
                     </div></td>
                     <td>
                       <div className="sal-progress" role="progressbar" aria-valuenow={r.pct} aria-valuemin={0} aria-valuemax={100} aria-label="To‘langan ulush"><span className={`sal-progress__bar sal-progress__bar--${r.status}`} style={{ width: `${r.pct}%` }} /></div>
@@ -161,13 +162,13 @@ const Salaries = () => {
                     <td><span className={`badge badge--${st.tone}`}>{st.label}</span></td>
                     <td style={{ textAlign: 'right' }}>{r.left !== 0 ? <span className="debt">{formatSom(r.left)}</span> : <span className="data-table__muted">—</span>}</td>
                     <td><div className="fin-actions">
-                      <button type="button" className="icon-btn" aria-label="Tarix" onClick={() => setHistoryFor(r.t.id)}><History size={16} /></button>
+                      <button type="button" className="icon-btn" aria-label={`${teacherName(r.t)}: amallar tarixi`} title="Amallar tarixi" onClick={() => setHistoryFor(r.t.id)}><History size={16} /></button>
                       {canCreate && <button type="button" className="btn btn--primary btn--sm" onClick={() => setPayFor(r.t.id)}><Plus size={14} /> Amal</button>}
                     </div></td>
                   </tr>
                 );
               })}
-              {!visible.length && <tr><td colSpan={6} className="empty-text">Ustoz topilmadi</td></tr>}
+              {!visible.length && <tr><td colSpan={6}><div className="salary-empty"><Search size={28} /><strong>Xodim topilmadi</strong><span>Qidiruv so‘zi yoki holat filtrini o‘zgartirib ko‘ring.</span>{(q || status !== 'all') && <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setQ(''); setStatus('all'); }}>Filtrlarni tozalash</button>}</div></td></tr>}
             </tbody>
           </table>
         </div>
