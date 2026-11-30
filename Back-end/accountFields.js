@@ -3,7 +3,7 @@ import { db } from './database.js';
 import { fail } from './http.js';
 import { writeStoredData } from './dataStore.js';
 import { teacherCollection } from './teacherAccounts.js';
-import { DEFAULT_EMPLOYEE_PERMISSIONS } from '../src/auth/chatPermissions.js';
+import { DEFAULT_EMPLOYEE_PERMISSIONS } from '../Front-end/src/auth/chatPermissions.js';
 import { roleFor } from './permissions.js';
 import { assertCanManageRole } from './accessPolicy.js';
 

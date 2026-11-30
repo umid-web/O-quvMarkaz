@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { assertCanManageRole } from '../accessPolicy.js';
-import { ensureAdminAccountCreation } from '../../src/auth/adminAccountPermissions.js';
-import { ensureTeacherGroupAccess } from '../../src/auth/teacherGroupPermissions.js';
+import { ensureAdminAccountCreation } from '../../Front-end/src/auth/adminAccountPermissions.js';
+import { ensureTeacherGroupAccess } from '../../Front-end/src/auth/teacherGroupPermissions.js';
 
 test('staff cannot assign or take over higher privilege accounts', () => {
   const actor = { role_id: 'staff', permissions: ['users-roles.create', 'users-roles.edit', 'chat.view'] };

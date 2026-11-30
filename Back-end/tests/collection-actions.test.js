@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 
 test('collection callbacks use the current RAM snapshot before React effects run', async (t) => {
   globalThis.window = new EventTarget();
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom' });
+  const vite = await createServer({ configFile: false, root: 'Front-end', server: { middlewareMode: true, ws: false }, appType: 'custom' });
   t.after(() => vite.close());
   const memory = await vite.ssrLoadModule('/src/api/memoryStore.js');
   const fixtures = [

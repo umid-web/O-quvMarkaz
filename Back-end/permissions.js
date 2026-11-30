@@ -94,7 +94,7 @@ function scopeCollection(account, key, value) {
   if (key === 'edu-activity-v1' && Array.isArray(value)) return value.filter((entry) => activityVisible(account, entry));
   if (key === 'edu-notifications-v1' && Array.isArray(value)) {
     return value.filter((item) => notificationVisible(account, item) && !item.hiddenFor?.includes(account.id))
-      .map((item) => ({ ...item, read: item.readState?.[account.id] ?? item.read ?? false }));
+      .map(({ readState, hiddenFor: _hiddenFor, ...item }) => ({ ...item, read: readState?.[account.id] ?? item.read ?? false }));
   }
   if (key === 'edu-chat-v1' && Array.isArray(value)) {
     const actorKey = chatActorKey(account);
@@ -243,13 +243,14 @@ export function teacherManagesCollection(account, key) {
 }
 
 export const can = (account, module, action) => {
+  if (module === 'settings') return account.role_id === 'owner' || (account.role_id === 'admin' && ['view', 'edit'].includes(action));
   const role = roleFor(account);
   if (module === 'activity' && ['edit', 'delete'].includes(action)) return role.id === 'owner' || (role.id === 'admin' && role.permissions?.includes('activity.view'));
   return role.id === 'owner' || role.permissions?.includes(`${module}.${action}`) === true;
 };
 
 export function activityVisible(account, entry) {
-  if (['owner', 'admin'].includes(account.role_id) || entry.actor?.id === account.id) return true;
+  if (entry.actor?.id === account.id) return true;
   const targets = [entry.entityId, ...(entry.items || []).map((item) => item.id)];
   if (['users', 'users-roles'].includes(entry.module) && targets.includes(account.id)) return true;
   if (entry.module === 'roles' && targets.includes(account.role_id)) return true;
@@ -262,7 +263,7 @@ export function activityVisible(account, entry) {
 
 function mergeActivities(account, incoming, current) {
   if (!Array.isArray(incoming) || !Array.isArray(current)) throw fail(400, 'invalid_state', 'Activity history must be a list.');
-  if (['owner', 'admin'].includes(account.role_id)) return incoming;
+  const canClearOwn = can(account, 'activity', 'delete');
   const existing = new Map(current.map((entry) => [entry.id, entry]));
   const seen = new Set();
   const added = [];
@@ -271,14 +272,14 @@ function mergeActivities(account, incoming, current) {
     seen.add(entry.id);
     const previous = existing.get(entry.id);
     if (previous) {
-      if (!activityVisible(account, previous) || JSON.stringify(previous) !== JSON.stringify(entry)) throw fail(403, 'forbidden', 'Activity history cannot be rewritten.');
+      if (!activityVisible(account, previous) || JSON.stringify(scopedState(account, 'edu-activity-v1', [previous])[0]) !== JSON.stringify(entry)) throw fail(403, 'forbidden', 'Activity history cannot be rewritten.');
     } else {
       if (entry.actor?.id !== account.id || entry.actor?.name !== account.username || entry.actor?.role !== account.role_id) throw fail(403, 'forbidden', 'Activity can only be recorded as the current account.');
       added.push(entry);
     }
   }
-  // Missing records belong to a scoped/truncated cache; preserve all history.
-  return [...added, ...current];
+  // Clearing affects only the current actor's records.
+  return [...added, ...current.filter((entry) => !canClearOwn || entry.actor?.id !== account.id || seen.has(entry.id))];
 }
 
 function storedList(key) {
@@ -287,12 +288,11 @@ function storedList(key) {
   catch { return []; }
 }
 
-// Explicit recipients take priority. Otherwise staff receive events for their
-// permitted modules; teachers are additionally restricted to their own records.
+// Explicit recipients take priority over inferred ownership.
 export function notificationVisible(account, item) {
-  if (['owner', 'admin'].includes(account.role_id)) return true;
-  if (Array.isArray(item.recipientIds)) return item.recipientIds.includes(account.id);
+  if (Array.isArray(item.recipientIds) && !(item.id?.startsWith('lesson:') && item.recipientIds.length === 0)) return item.recipientIds.includes(account.id);
   const activity = item.activityId ? storedList('edu-activity-v1').find((entry) => entry.id === item.activityId) : null;
+  if (item.createdBy === account.id || activity?.actor?.id === account.id) return true;
   const aliases = { users: 'users-roles', roles: 'users-roles' };
   const section = item.module || activity?.module || item.link?.match(/^\/(?:admin|reception|teacher)\/([^/?#]+)/)?.[1];
   const module = aliases[section] || section;
@@ -304,7 +304,8 @@ export function notificationVisible(account, item) {
     return !!salary && salary.teacherId === (profile?.teacherId || account.id)
       && (salary.employeeType || 'main') === (profile?.teacherId ? profile.teacherType || 'main' : 'user');
   }
-  if (account.role_id !== 'teacher') return true;
+  if (module === 'users-roles') return entityId === account.id;
+  if (account.role_id !== 'teacher') return false;
   if (!entityId) return false; // Never expose aggregate alerts for other groups.
   const groups = teacherGroupCodes(account);
   if (['groups', 'attendance', 'schedule'].includes(module)) return groups.has(entityId);
@@ -334,8 +335,8 @@ function mergeNotifications(account, incoming, current) {
     return { ...item, readState: { ...item.readState, [account.id]: !!update.read }, hiddenFor: (item.hiddenFor || []).filter((id) => id !== account.id) };
   });
   for (const item of remaining.values()) {
-    if (!notificationVisible(account, item)) throw fail(403, 'forbidden', 'Notification is outside this account scope.');
-    result.push({ ...content(item), read: false, readState: { [account.id]: !!item.read }, hiddenFor: [] });
+    const created = { ...content(item), createdBy: account.id };
+    result.push({ ...created, read: false, readState: { [account.id]: !!item.read }, hiddenFor: [] });
   }
   return result;
 }

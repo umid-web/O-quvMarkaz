@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { tashkentDate } from '../../Front-end/src/admin/utils/format.js';
 
 test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'educontrol-test-'));
@@ -81,7 +82,7 @@ test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation
   assert.equal((await request('/auth/me', { cookie })).status, 200);
   assert.equal((await request('/state', { cookie, origin: 'https://untrusted.example' })).status, 403);
   const create = (key, record) => request(`/records/${key}`, { method: 'POST', cookie, body: { record } });
-  const student = { id: 'S1', firstName: 'Ali', lastName: 'Valiyev', group: 'G1', status: 'active', debt: 50000 };
+  const student = { id: 'S1', firstName: 'Ali', lastName: 'Valiyev', group: 'G1', status: 'active', debt: 999999, enrolledAt: tashkentDate(), firstCharge: 150000, monthlyFee: 200000 };
   const created = await create('edu-students-v1', student);
   assert.equal(created.status, 201);
   assert.equal((await create('edu-students-v1', student)).status, 409);
@@ -111,12 +112,13 @@ test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation
   }
   const report = await request('/reports/finance?from=2026-11-01&to=2026-11-30', { cookie });
   assert.equal(report.status, 200);
-  assert.deepEqual(report.data.finance, { income: 100000, expenses: 20000, net: 80000, debt: 50000 });
+  assert.deepEqual(report.data.finance, { income: 100000, expenses: 20000, payroll: 0, outflow: 20000, net: 80000, debt: 50000 });
   assert.equal((await request('/reports/finance?from=2026-13-01', { cookie })).status, 400);
   const stateWrite = (key, value, version = null) => request('/state', { method: 'PUT', cookie, body: { key, value, version } });
   const employeeHistoryPermissions = ['notifications.view', 'notifications.create', 'notifications.edit', 'notifications.delete', 'activity.view', 'activity.create', 'activity.export'];
+  const legacySettingsPermissions = ['settings.view', 'settings.edit'];
   assert.equal((await stateWrite('edu-settings-v1', { org: { name: 'INFINITY' }, appearance: { theme: 'dark' }, security: { sessionMinutes: 60 } })).status, 200);
-  assert.equal((await stateWrite('edu-roles-v1', [{ id: 'owner', name: 'Owner', permissions: [] }, { id: 'admin', name: 'Admin', permissions: [...employeeHistoryPermissions, 'users-roles.view', 'users-roles.create'] }, { id: 'teacher', name: 'Teacher', permissions: [...employeeHistoryPermissions, 'attendance.view', 'attendance.edit', 'dashboard.view', 'groups.view', 'chat.view', 'chat.create', 'salaries.view'] }, { id: 'viewer', name: 'Viewer', permissions: [...employeeHistoryPermissions, 'payments.view'] }])).status, 200);
+  assert.equal((await stateWrite('edu-roles-v1', [{ id: 'owner', name: 'Owner', permissions: [] }, { id: 'admin', name: 'Admin', permissions: [...employeeHistoryPermissions, 'users-roles.view', 'users-roles.create'] }, { id: 'teacher', name: 'Teacher', permissions: [...employeeHistoryPermissions, 'attendance.view', 'attendance.edit', 'dashboard.view', 'groups.view', 'teachers.view', 'support-teachers.view', 'chat.view', 'chat.create', 'salaries.view'] }, { id: 'viewer', name: 'Viewer', permissions: [...employeeHistoryPermissions, ...legacySettingsPermissions, 'payments.view'] }])).status, 200);
   assert.equal((await create('edu-teachers-v1', { id: 'T1', firstName: 'Test', lastName: 'Teacher', groups: ['G1'], status: 'active' })).status, 201);
   assert.equal((await stateWrite('edu-groups-v1', [{ code: 'G1', days: [1, 5], status: 'active' }, { code: 'G2', days: [1, 5], status: 'active' }])).status, 200);
   const fixtureDb = new DatabaseSync(join(dir, 'test.sqlite'));
@@ -128,9 +130,14 @@ test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation
     const session = await request('/auth/login', { method: 'POST', body: { username: `test-${roleId}`, password: 'Account-password-123' } });
     assert.equal(session.status, 200);
     const otherCookie = session.cookie;
-    const sharedSettings = (await request('/state', { cookie: otherCookie })).data.state['edu-settings-v1'];
+    const { data: employeeState } = await request('/state', { cookie: otherCookie });
+    const sharedSettings = employeeState.state['edu-settings-v1'];
     assert.equal(sharedSettings.org.name, 'INFINITY');
     assert.equal(sharedSettings.security, undefined);
+    assert.ok(!employeeState.writable.includes('edu-settings-v1'));
+    assert.equal((await request('/state', { method: 'PUT', cookie: otherCookie, body: {
+      key: 'edu-settings-v1', value: sharedSettings, version: employeeState.versions['edu-settings-v1'],
+    } })).status, 403);
     assert.equal((await request('/records/edu-students-v1', { method: 'POST', cookie: otherCookie, body: { record: { id: 'denied' } } })).status, 403);
     assert.equal((await request('/reports/finance', { cookie: otherCookie })).status, 403);
     if (roleId === 'teacher') {
@@ -140,6 +147,7 @@ test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation
     }
   }
   const state = await request('/state', { cookie });
+  assert.equal(state.data.state['edu-settings-v1'].security.sessionMinutes, 60);
   assert.ok(state.data.state['edu-users-v1'].every((user) => !Object.hasOwn(user, 'passwordHash')));
   // Notification audiences are enforced on both APIs, with private read/delete state.
   const teacherLogin = await request('/auth/login', { method: 'POST', body: { username: 'test-teacher', password: 'Account-password-123' } });
@@ -167,13 +175,15 @@ test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation
   assert.equal((await stateWrite(notificationsKey, notifications)).status, 200);
   const teacherNotifications = await request('/state', { cookie: teacherCookie });
   assert.deepEqual(teacherNotifications.data.state[notificationsKey].map((item) => item.id), ['N-G1', 'N-teacher']);
-  assert.deepEqual((await request(`/records/${notificationsKey}`, { cookie: viewerCookie })).data.records.map((item) => item.id), ['N-viewer', 'N-payment']);
+  assert.deepEqual((await request(`/records/${notificationsKey}`, { cookie: viewerCookie })).data.records.map((item) => item.id), ['N-viewer']);
   assert.equal((await request('/admin/accounts', { method: 'POST', cookie, body: { username: 'notification-admin', password: 'Account-password-123', firstName: 'Notification', lastName: 'Admin', roleId: 'admin' } })).status, 201);
   const adminLogin = await request('/auth/login', { method: 'POST', body: { username: 'notification-admin', password: 'Account-password-123' } });
   const adminCreated = await request('/admin/accounts', { method: 'POST', cookie: adminLogin.cookie, body: { username: 'created-by-admin', password: 'Account-password-123', firstName: 'Created', lastName: 'ByAdmin', roleId: 'admin' } });
   assert.equal(adminCreated.status, 201);
   assert.equal(adminCreated.data.user.roleId, 'admin');
   const adminState = (await request('/state', { cookie: adminLogin.cookie })).data;
+  assert.equal(adminState.state['edu-settings-v1'].security.sessionMinutes, 60);
+  assert.ok(adminState.writable.includes('edu-settings-v1'));
   const adminRoleCreation = await request('/state', { method: 'PUT', cookie: adminLogin.cookie, body: {
     key: 'edu-roles-v1',
     value: [...adminState.state['edu-roles-v1'], { id: 'admin-created-role', name: 'Admin created role', permissions: [] }],
@@ -186,20 +196,20 @@ test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation
   assert.equal(adminTypedRole.data.error, 'role_creation_owner_only');
   const ownerDenied = await request('/admin/accounts', { method: 'POST', cookie: adminLogin.cookie, body: { username: 'owner-by-admin', password: 'Account-password-123', firstName: 'Owner', lastName: 'Denied', roleId: 'owner' } });
   assert.equal(ownerDenied.status, 400);
-  assert.equal((await request(`/records/${notificationsKey}`, { cookie: adminLogin.cookie })).data.records.length, 6);
+  assert.equal((await request(`/records/${notificationsKey}`, { cookie: adminLogin.cookie })).data.records.length, 0);
   assert.equal((await request(`/records/${notificationsKey}/N-security`, { cookie: teacherCookie })).status, 404);
   const updateNotifications = (value, version, userCookie = teacherCookie) => request('/state', { method: 'PUT', cookie: userCookie, body: { key: notificationsKey, value, version } });
   const marked = await updateNotifications(teacherNotifications.data.state[notificationsKey].map((item) => ({ ...item, read: true })), teacherNotifications.data.versions[notificationsKey]);
   assert.equal(marked.status, 200);
   assert.ok(marked.data.value.every((item) => item.read));
   const ownerNotifications = await request(`/records/${notificationsKey}`, { cookie });
-  assert.equal(ownerNotifications.data.records.length, 6);
+  assert.equal(ownerNotifications.data.records.length, 4);
   assert.ok(ownerNotifications.data.records.every((item) => !item.read));
   assert.equal((await updateNotifications([], marked.data.version)).status, 200);
   assert.equal((await request(`/records/${notificationsKey}`, { cookie: teacherCookie })).data.records.length, 0);
   const stillVisible = await request(`/records/${notificationsKey}`, { cookie });
-  assert.equal(stillVisible.data.records.length, 6);
-  assert.equal((await updateNotifications([notifications[0]], stillVisible.data.version)).status, 403);
+  assert.equal(stillVisible.data.records.length, 4);
+  assert.equal((await updateNotifications([notifications[3]], stillVisible.data.version)).status, 403);
   assert.equal((await request(`/records/${notificationsKey}/N-viewer`, { method: 'DELETE', cookie: viewerCookie, body: { version: stillVisible.data.version } })).status, 409);
   const restore = await updateNotifications(marked.data.value, stillVisible.data.version);
   assert.equal(restore.status, 200);
@@ -221,11 +231,16 @@ test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation
     activity('A-group-G2', ownerActor, 'attendance', 'G2'),
     activity('A-other-payment', ownerActor, 'payments', 'P1'),
   ];
-  assert.equal((await stateWrite(activityKey, activityRows)).status, 200);
+  assert.equal((await stateWrite(activityKey, activityRows.filter((entry) => entry.actor === ownerActor))).status, 200);
+  for (const [actor, actorCookie] of [[viewerActor, viewerCookie], [teacherActor, teacherCookie]]) {
+    const state = (await request('/state', { cookie: actorCookie })).data;
+    const value = [...activityRows.filter((entry) => entry.actor === actor), ...state.state[activityKey]];
+    assert.equal((await request('/state', { method: 'PUT', cookie: actorCookie, body: { key: activityKey, value, version: state.versions[activityKey] } })).status, 200);
+  }
   const viewerHistory = await request('/state', { cookie: viewerCookie });
   assert.deepEqual(viewerHistory.data.state[activityKey].map((entry) => entry.id), ['A-viewer', 'A-own-account']);
   assert.deepEqual((await request(`/records/${activityKey}`, { cookie: teacherCookie })).data.records.map((entry) => entry.id), ['A-teacher', 'A-group-G1']);
-  assert.equal((await request(`/records/${activityKey}`, { cookie: adminLogin.cookie })).data.records.length, 7);
+  assert.equal((await request(`/records/${activityKey}`, { cookie: adminLogin.cookie })).data.records.length, 0);
   assert.equal((await request(`/records/${activityKey}/A-owner`, { cookie: viewerCookie })).status, 404);
   const writeHistory = (value, version) => request('/state', { method: 'PUT', cookie: viewerCookie, body: { key: activityKey, value, version } });
   const historyVersion = viewerHistory.data.versions[activityKey];
@@ -234,19 +249,27 @@ test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation
   const addedHistory = await writeHistory([activity('A-new', viewerActor, 'system')], historyVersion);
   assert.equal(addedHistory.status, 200);
   assert.deepEqual(addedHistory.data.value.map((entry) => entry.id), ['A-new', 'A-viewer', 'A-own-account']);
-  assert.equal((await request(`/records/${activityKey}`, { cookie })).data.records.length, 8);
+  assert.equal((await request(`/records/${activityKey}`, { cookie })).data.records.length, 5);
   assert.equal((await writeHistory([], addedHistory.data.version)).status, 200);
-  assert.equal((await request(`/records/${activityKey}`, { cookie })).data.records.length, 8);
+  assert.equal((await request(`/records/${activityKey}`, { cookie })).data.records.length, 5);
   assert.equal((await request(`/records/${activityKey}/A-owner`, { method: 'DELETE', cookie: viewerCookie, body: { version: addedHistory.data.version + 1 } })).status, 409);
   const ownAudit = await request('/audit', { cookie: viewerCookie });
   assert.equal(ownAudit.status, 200);
   assert.ok(ownAudit.data.items.length > 0);
   assert.ok(ownAudit.data.items.every((entry) => entry.actorId === viewerActor.id));
   const adminAudit = await request('/audit', { cookie: adminLogin.cookie });
-  assert.ok(adminAudit.data.items.some((entry) => entry.actorId === viewerActor.id));
-  assert.ok(adminAudit.data.items.some((entry) => entry.actorId === ownerActor.id));
+  assert.ok(adminAudit.data.items.length > 0);
+  assert.ok(adminAudit.data.items.every((entry) => entry.actorId === adminLogin.data.user.id));
   // The support and main collections can contain the same ID: links include the source.
   assert.equal((await create('edu-support-teachers-v1', { id: 'T1', firstName: 'Support', lastName: 'Teacher', groups: ['G2'], status: 'active', payType: 'fixed', payValue: 1000000 })).status, 201);
+  const mainDirectory = await request('/records/edu-teachers-v1', { cookie: teacherCookie });
+  assert.equal(mainDirectory.status, 200);
+  assert.ok(mainDirectory.data.records.some((entry) => entry.id === 'T1'));
+  const supportDirectory = await request('/records/edu-support-teachers-v1', { cookie: teacherCookie });
+  assert.equal(supportDirectory.status, 200);
+  assert.equal(supportDirectory.data.records[0].firstName, 'Support');
+  assert.equal(supportDirectory.data.records[0].payValue, undefined);
+  assert.equal((await request('/records/edu-support-teachers-v1', { method: 'POST', cookie: teacherCookie, body: { record: { id: 'T-read-only' } } })).status, 403);
   const accountBody = { username: 'support-teacher', password: 'Account-password-123', firstName: 'Support', lastName: 'Teacher', roleId: 'teacher', teacherType: 'support', teacherId: 'T1' };
   const supportAccount = await request('/admin/accounts', { method: 'POST', cookie, body: accountBody });
   assert.equal(supportAccount.status, 201);
@@ -260,7 +283,7 @@ test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation
   assert.equal(supportSession.data.user.teacherType, 'support');
   const supportState = await request('/state', { cookie: supportSession.cookie });
   assert.deepEqual(Object.keys(supportState.data.state['edu-attendance-v1']), ['G2|2026-11-02']);
-  assert.deepEqual(supportState.data.state['edu-teachers-v1'], []);
+  assert.ok(supportState.data.state['edu-teachers-v1'].some((entry) => entry.id === 'T1'));
   assert.equal(supportState.data.state['edu-support-teachers-v1'][0].id, 'T1');
   assert.deepEqual(supportState.data.state['edu-students-v1'], []);
   const hiddenSearch = await request('/records/edu-students-v1?q=Ali&page=1', { cookie: supportSession.cookie });
@@ -499,6 +522,27 @@ test('API: authentication, CRUD, conflicts, reports, roles and teacher isolation
   assert.equal((await request('/auth/me', { cookie: changedPassword.cookie })).status, 200);
   assert.equal((await request('/auth/login', { method: 'POST', body: { username: 'test-viewer', password: 'Account-password-123' } })).status, 401);
   assert.equal((await request('/auth/login', { method: 'POST', body: { username: 'test-viewer', password: 'New-account-password-456' } })).status, 200);
+  const groupKey = 'edu-groups-v1';
+  const studentsKey = 'edu-students-v1';
+  assert.equal((await create(groupKey, { code: 'EDIT-OLD', monthlyFee: 200000, status: 'active' })).status, 201);
+  assert.equal((await create(groupKey, { code: 'EDIT-OTHER', status: 'active' })).status, 201);
+  for (const [id, group] of [['EDIT-S1', 'EDIT-OLD'], ['EDIT-S2', 'EDIT-OLD'], ['EDIT-S3', 'EDIT-OTHER']]) {
+    assert.equal((await create(studentsKey, { id, group, monthlyFee: 200000, debt: 100000, firstCharge: 130000 })).status, 201);
+  }
+  assert.equal((await create('edu-teachers-v1', { id: 'EDIT-T1', groups: ['EDIT-OLD'] })).status, 201);
+  const editableGroup = await request(`/records/${groupKey}/EDIT-OLD`, { cookie });
+  const editGroup = (code) => request(`/records/${groupKey}/EDIT-OLD`, { method: 'PUT', cookie, body: {
+    record: { ...editableGroup.data.record, code, monthlyFee: 250000 }, version: editableGroup.data.version,
+  } });
+  assert.equal((await editGroup('EDIT-OTHER')).status, 409);
+  const editedGroup = await editGroup('EDIT-NEW');
+  assert.equal(editedGroup.status, 200);
+  const groupStudents = editedGroup.data.changes[studentsKey].value.filter(({ id }) => id.startsWith('EDIT-'));
+  assert.deepEqual(groupStudents.map(({ group, monthlyFee, debt, firstCharge }) => [group, monthlyFee, debt, firstCharge]), [
+    ['EDIT-NEW', 250000, 100000, 130000], ['EDIT-NEW', 250000, 100000, 130000], ['EDIT-OTHER', 200000, 100000, 130000],
+  ]);
+  assert.deepEqual(groupStudents[0].monthlyFeeHistory, [{ through: tashkentDate().slice(0, 7), fee: 200000 }]);
+  assert.deepEqual(editedGroup.data.changes['edu-teachers-v1'].value.find(({ id }) => id === 'EDIT-T1').groups, ['EDIT-NEW']);
   assert.equal((await request('/auth/logout', { method: 'POST', body: {}, cookie })).status, 200);
   assert.equal((await request('/auth/me', { cookie })).status, 401);
   // Changing usernames must not bypass the per-IP login limit.

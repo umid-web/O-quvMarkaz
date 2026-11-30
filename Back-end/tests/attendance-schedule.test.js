@@ -12,6 +12,7 @@ test('attendance writes require a scheduled weekday; unchanged historical entrie
     assert.throws(() => assertAttendanceSchedule({ [key]: marks }, {}, groups), { code: 'not_lesson_day' });
   }
   const legacy = { 'G1|2026-11-13': marks };
+  assert.throws(() => assertAttendanceSchedule(incoming, {}, [{ ...groups[0], startDate: '2026-11-14' }], Date.parse('2026-11-12T09:00:00+05:00')), { code: 'not_lesson_day' });
   assert.doesNotThrow(() => assertAttendanceSchedule(legacy, legacy, groups));
   assert.throws(() => assertAttendanceSchedule({ 'G1|2026-11-13': { S1: 'a' } }, legacy, groups), { code: 'not_lesson_day' });
 });

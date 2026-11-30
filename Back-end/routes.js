@@ -11,13 +11,17 @@ import { digest, hashPassword, verifyPassword, accountFrom, requireAuth, setSess
 import { loginPasswordHash, assertAccountUnchanged } from './security.js';
 import { nowIso, writeAudit } from './audit.js';
 import { handleRecordRequest } from './records.js';
+import { applyGroupChanges, prepareGroupChanges } from './groupChanges.js';
 import { validateCollection } from './validation.js';
 import { readStoredData, writeStoredData } from './dataStore.js';
 import { handleReportRequest } from './reports.js';
 import { validateTeacherAccounts } from './teacherAccounts.js';
 import { applyAccountFields, resolveAccountRole, validateMonthlySalary, assertAccountRole } from './accountFields.js';
-import { buildPayroll } from '../src/admin/pages/finance/payroll.js';
-import { canSeeAllSalaries, ownsSalary, redactSalary, preservePrivateSalary } from './salaryPrivacy.js';
+import { payrollEmployees } from './payrollReport.js';
+import { handleAnalytics } from './analytics/routes.js';
+import { tashkentDate } from '../Front-end/src/admin/utils/format.js';
+import { redactSalary, preservePrivateSalary } from './salaryPrivacy.js';
+import { issueBindingCode, telegramStatus, unlinkTelegram } from './Telegram_Bot/binding.js';
 
 // This is an account-consistency assertion, never an authentication credential.
 // The authenticated account still comes exclusively from the server session.
@@ -27,7 +31,7 @@ function assertRequestedAccount(req, account) {
     throw fail(401, 'account_changed', 'Hisob almashgan. Ma’lumotlarni qayta yuklang.');
   }
 }
-export async function handler(req, res) {
+export async function handler(req, res, { sendDocument } = {}) {
   guardTraffic(req, res);
   if (req.url.length > 4096) throw fail(414, 'uri_too_long', 'Request URL is too long.');
   const origin = req.headers.origin;
@@ -128,13 +132,23 @@ export async function handler(req, res) {
     }
   };
   res.setHeader('Set-Cookie', setSessionCookie(sessionToken, sessionTtlMs() / 1000));
+  if (url.pathname === '/api/telegram' && req.method === 'GET') {
+    return json(res, 200, telegramStatus(account));
+  }
+  if (url.pathname === '/api/telegram/code' && req.method === 'POST') {
+    await readBody(req);
+    return json(res, 201, issueBindingCode(account, sessionToken));
+  }
+  if (url.pathname === '/api/telegram' && req.method === 'DELETE') {
+    await readBody(req);
+    unlinkTelegram(account);
+    return json(res, 200, telegramStatus(account));
+  }
   if (req.method === 'GET' && url.pathname === '/api/payroll') {
     if (!can(account, 'salaries', 'view')) throw fail(403, 'forbidden', 'Ish haqini ko‘rish huquqi yo‘q.');
-    const read = (key) => readStoredData(key).value ?? [];
-    const month = url.searchParams.get('month') || nowIso().slice(0, 7);
+    const month = url.searchParams.get('month') || tashkentDate().slice(0, 7);
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw fail(400, 'invalid_month', 'Oy YYYY-MM formatida bo‘lishi kerak.');
-    const employees = buildPayroll({ month, payments: read('edu-payments-v1'), teachers: read('edu-teachers-v1'), supportTeachers: read('edu-support-teachers-v1'), users: read('edu-users-v1'), students: read('edu-students-v1'), groups: read('edu-groups-v1'), roles: read('edu-roles-v1') });
-    return json(res, 200, { employees: canSeeAllSalaries(account) ? employees : employees.filter((person) => ownsSalary(account, person.employeeType, person.recordId)) });
+    return json(res, 200, { employees: payrollEmployees(account, month) });
   }
   if (req.method === 'GET' && url.pathname === '/api/chat/ice-config') {
     if (!can(account, 'chat', 'view')) throw fail(403, 'forbidden', 'Chat view permission required.');
@@ -338,6 +352,7 @@ export async function handler(req, res) {
     } finally { if (!committed) db.exec('ROLLBACK'); }
   }
 
+  if (await handleAnalytics(req, res, url, account, sendDocument)) return;
   if (handleReportRequest(req, res, url, account)) return;
   const recordResponse = await handleRecordRequest(req, res, url, account);
   if (recordResponse !== null) return recordResponse;
@@ -395,6 +410,7 @@ export async function handler(req, res) {
       }
     }
     readStoredData(key);
+    if (key === 'edu-groups-v1') prepareGroupChanges();
     db.exec('BEGIN IMMEDIATE');
     let committed = false;
     try {
@@ -456,6 +472,11 @@ export async function handler(req, res) {
         const encoded = JSON.stringify(value);
         if (encoded === undefined || Buffer.byteLength(encoded) > BODY_LIMIT) throw fail(413, 'payload_too_large', 'Saqlanadigan ma’lumot hajmi ruxsat etilgan chegaradan oshdi.');
         const changes = {};
+        if (key === 'edu-groups-v1') {
+          const previous = new Map(readStoredData(key).value.map((group) => [group.code, group]));
+          Object.assign(changes, applyGroupChanges(account, value.filter((group) => previous.has(group.code))
+            .map((group) => ({ before: previous.get(group.code), after: group }))));
+        }
         if (key === 'edu-users-v1' && Array.isArray(value)) {
           const previousProfiles = readStoredData(key).value ?? [];
           for (const user of value) {
@@ -524,12 +545,12 @@ export async function handler(req, res) {
           }
         }
         const nextVersion = (currentState?.version ?? 0) + 1;
-      writeStoredData(key, value, nextVersion, account.id);
+      writeStoredData(key, value, nextVersion, account.id, { capture: true });
         writeAudit(account, module, 'update', `${module} ma’lumotlari yangilandi`, key);
         db.exec('COMMIT');
         committed = true;
         const safeChanges = Object.fromEntries(Object.entries(changes).map(([changeKey, change]) => [changeKey, { ...change, value: scopedState(account, changeKey, change.value) }]));
-        return json(res, 200, { ok: true, key, version: nextVersion, ...(['edu-notifications-v1', 'edu-activity-v1', 'edu-roles-v1', 'edu-teachers-v1', 'edu-support-teachers-v1', 'edu-salary-v1'].includes(key) ? { value: scopedState(account, key, value) } : {}), ...(key === 'edu-users-v1' ? { value: scopedState(account, key, value).map(({ passwordHash: _passwordHash, ...profile }) => profile), changes: safeChanges } : {}) });
+        return json(res, 200, { ok: true, key, version: nextVersion, ...(['edu-notifications-v1', 'edu-activity-v1', 'edu-roles-v1', 'edu-teachers-v1', 'edu-support-teachers-v1', 'edu-salary-v1'].includes(key) ? { value: scopedState(account, key, value) } : {}), ...(key === 'edu-users-v1' ? { value: scopedState(account, key, value).map(({ passwordHash: _passwordHash, ...profile }) => profile) } : {}), ...(key === 'edu-users-v1' || key === 'edu-groups-v1' ? { changes: safeChanges } : {}) });
     } finally {
       if (!committed) db.exec('ROLLBACK');
     }
@@ -539,9 +560,8 @@ export async function handler(req, res) {
     if (!can(account, 'activity', 'view')) throw fail(403, 'forbidden', 'Faoliyat tarixini ko‘rish huquqi yo‘q.');
     const requestedLimit = Number(url.searchParams.get('limit') || 100);
     const limit = Number.isFinite(requestedLimit) ? Math.min(200, Math.max(1, Math.trunc(requestedLimit))) : 100;
-    const admin = ['owner', 'admin'].includes(account.role_id);
-    const query = `SELECT id, at, actor_id AS actorId, module, action, title, detail FROM audit_events ${admin ? '' : 'WHERE actor_id = ?'} ORDER BY at DESC LIMIT ?`;
-    return json(res, 200, { items: db.prepare(query).all(...(admin ? [limit] : [account.id, limit])) });
+    const query = 'SELECT id, at, actor_id AS actorId, module, action, title, detail FROM audit_events WHERE actor_id = ? ORDER BY at DESC LIMIT ?';
+    return json(res, 200, { items: db.prepare(query).all(account.id, limit) });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/admin/accounts') {
@@ -601,7 +621,7 @@ export async function handler(req, res) {
       validateTeacherAccounts([profile, ...users], users);
       users.unshift(profile);
       const version = (usersRow?.version ?? 0) + 1;
-      writeStoredData('edu-users-v1', users, version, account.id);
+      writeStoredData('edu-users-v1', users, version, account.id, { capture: true });
       writeAudit(account, 'users-roles', 'create', `Hisob yaratildi: ${username}`, roleId);
       db.exec('COMMIT');
       committed = true;

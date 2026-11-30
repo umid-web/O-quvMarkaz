@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDialogAction } from '../../src/admin/components/ui/dialogAction.js';
+import { createDialogAction } from '../../Front-end/src/admin/components/ui/dialogAction.js';
 
 const deferred = () => {
   let resolve;

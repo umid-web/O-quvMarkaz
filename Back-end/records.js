@@ -5,6 +5,7 @@ import { writeAudit } from './audit.js';
 import { validateCollection } from './validation.js';
 import { readStoredData, writeStoredData } from './dataStore.js';
 import { preservePrivateSalary, ownsSalary, canSeeAllSalaries } from './salaryPrivacy.js';
+import { applyGroupChanges, prepareGroupChanges } from './groupChanges.js';
 
 const getRows = (key) => db.prepare('SELECT version FROM app_state WHERE key = ?').get(key);
 const recordId = (record) => record && (record.id ?? record.code);
@@ -46,7 +47,7 @@ function saveRows(key, rows, version, actor, module, action, id) {
   const nextVersion = version + 1;
   const encoded = JSON.stringify(rows);
   if (Buffer.byteLength(encoded) > BODY_LIMIT) throw fail(413, 'payload_too_large', 'Collection is too large.');
-  writeStoredData(key, rows, nextVersion, actor.id);
+  writeStoredData(key, rows, nextVersion, actor.id, { capture: true });
   writeAudit(actor, module, action, `${module} record ${action}`, String(id));
   return nextVersion;
 }
@@ -102,9 +103,15 @@ export async function handleRecordRequest(req, res, url, account) {
   if (req.method === 'PUT' && id !== undefined) {
     if (!can(account, module, 'edit')) throw fail(403, 'forbidden', 'Edit permission required.');
     let { record, version } = await readBody(req);
-    if (!record || typeof record !== 'object' || Array.isArray(record) || String(recordId(record)) !== id) throw fail(400, 'invalid_record', 'Record id must match the URL.');
+    const groupEdit = key === 'edu-groups-v1';
+    if (!record || typeof record !== 'object' || Array.isArray(record) || (!groupEdit && String(recordId(record)) !== id)) throw fail(400, 'invalid_record', 'Record id must match the URL.');
+    if (groupEdit && (typeof record.code !== 'string' || recordId(record) !== record.code
+      || (record.code !== id && !/^(?=.{2,12}$)[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(record.code)))) {
+      throw fail(400, 'invalid_group_code', 'Guruh kodini tekshiring.');
+    }
     validateCollection(key, [record]);
     readStoredData(key);
+    if (groupEdit) prepareGroupChanges(record.code !== id);
     db.exec('BEGIN IMMEDIATE');
     let committed = false;
     try {
@@ -114,13 +121,15 @@ export async function handleRecordRequest(req, res, url, account) {
       if (!Array.isArray(current)) throw fail(409, 'invalid_state', 'Stored collection is not a list.');
       const index = current.findIndex((item) => String(recordId(item)) === id);
       if (index < 0) throw fail(404, 'record_not_found', 'Record not found.');
+      if (groupEdit && record.code !== id && current.some((group) => group.code === record.code)) throw fail(409, 'duplicate_record', 'Bu guruh kodi band.');
       record = preservePrivateSalary(account, key, [record], [current[index]])[0];
       const next = current.slice();
       next[index] = record;
+      const changes = groupEdit ? applyGroupChanges(account, [{ before: current[index], after: record }]) : undefined;
       const nextVersion = saveRows(key, next, row.version, account, module, 'update', id);
       db.exec('COMMIT');
       committed = true;
-      return json(res, 200, { record: scopedState(account, key, [record])[0], version: nextVersion });
+      return json(res, 200, { record: scopedState(account, key, [record])[0], version: nextVersion, ...(groupEdit && { changes }) });
     } finally { if (!committed) db.exec('ROLLBACK'); }
   }
 

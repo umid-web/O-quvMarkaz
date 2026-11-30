@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPayroll, entryMatchesEmployee } from '../../src/admin/pages/finance/payroll.js';
-import { ACCOUNT_OPTIONS, accountOptionLabel, resolveAccountOption } from '../../src/admin/pages/users-roles/accountOptions.js';
+import { buildPayroll, entryMatchesEmployee } from '../../Front-end/src/admin/pages/finance/payroll.js';
+import { ACCOUNT_OPTIONS, accountOptionLabel, resolveAccountOption } from '../../Front-end/src/admin/pages/users-roles/accountOptions.js';
 
 test('account suggestions distinguish main/support teachers and accept typed roles', () => {
   assert.equal(ACCOUNT_OPTIONS.length, 4);

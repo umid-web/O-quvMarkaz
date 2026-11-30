@@ -6,11 +6,11 @@ import { MemoryRouter } from 'react-router-dom';
 import react from '@vitejs/plugin-react';
 import { createServer } from 'vite';
 
-test('payroll pages show a loading state before server confirmation and navigation follows permissions', async (t) => {
+test('finance and payroll pages show account-scoped totals and navigation', async (t) => {
   const previousWindow = globalThis.window;
-  globalThis.window = new EventTarget();
+  globalThis.window = Object.assign(new EventTarget(), { atob: globalThis.atob, btoa: globalThis.btoa });
   const vite = await createServer({
-    configFile: false,
+    configFile: false, root: 'Front-end',
     plugins: [{
       name: 'payroll-test-layout-header',
       enforce: 'pre',
@@ -27,6 +27,7 @@ test('payroll pages show a loading state before server confirmation and navigati
   t.after(async () => { api?.clearBackendSession(); await vite.close(); globalThis.window = previousWindow; });
   api = await vite.ssrLoadModule('/src/api/backend.js');
   const memory = await vite.ssrLoadModule('/src/api/memoryStore.js');
+  const { default: Finance } = await vite.ssrLoadModule('/src/admin/pages/finance/Finance.jsx');
   const { default: Salaries } = await vite.ssrLoadModule('/src/admin/pages/finance/Salaries.jsx');
   const { default: TeacherPages } = await vite.ssrLoadModule('/src/Teacher/TeacherPages.jsx');
   const { default: ReceptionLayout } = await vite.ssrLoadModule('/src/Reception/ReceptionLayout.jsx');
@@ -44,6 +45,30 @@ test('payroll pages show a loading state before server confirmation and navigati
     }]));
     api.applySessionUser({ id: 'U-1', username: 'test', roleId, roleName: roleId, permissions, teacherId: roleId === 'teacher' ? 'T-1' : undefined });
   };
+
+  await t.test('finance balances use cash dates and exclude payroll adjustments', () => {
+    account('owner', []);
+    const month = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit' }).format(Date.now());
+    const date = `${month}-01`;
+    memory.publishCollection('edu-payments-v1', JSON.stringify([
+      { id: 'P1', name: 'Student', date, amount: 650 },
+      { id: 'P2', name: 'Student', date: '2000-01-01', amount: 900 },
+    ]));
+    memory.publishCollection('edu-expenses-v1', JSON.stringify([{ id: 'E1', category: 'rent', date, amount: 100 }]));
+    memory.publishCollection('edu-salary-v1', JSON.stringify([
+      { id: 'S1', date, kind: 'pay', amount: 120 },
+      { id: 'S2', date, kind: 'advance', amount: 30 },
+      { id: 'S3', date, kind: 'bonus', amount: 80 },
+    ]));
+    const html = render(Finance, {}, '/admin/finance').replaceAll('<!-- -->', '');
+    assert.match(html, /Qabul qilingan to‘lovlar \(1\)<\/span><strong>650 so‘m/);
+    assert.match(html, /Ish haqi jurnalidagi to‘lov va avanslar \(2\)<\/span><strong>150 so‘m/);
+    assert.match(html, /Tushum − xarajatlar − ish haqi va avanslar<\/span><strong>400 so‘m/);
+    assert.match(html, /Sof pul oqimi/);
+    assert.match(html, /So‘nggi operatsiyalar/);
+    assert.match(html, /Ish haqi avansi/);
+    assert.match(html, /Davr hisoboti/);
+  });
 
   await t.test('employee payroll does not present initial empty rows as zero financial totals', () => {
     account('owner', ['salaries.view']);

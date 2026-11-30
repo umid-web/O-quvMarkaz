@@ -1,8 +1,8 @@
 import { db } from './database.js';
 import { writeStoredData } from './dataStore.js';
-import { withEmployeeChat } from '../src/auth/chatPermissions.js';
-import { ensureAdminAccountCreation } from '../src/auth/adminAccountPermissions.js';
-import { ensureTeacherGroupAccess } from '../src/auth/teacherGroupPermissions.js';
+import { withEmployeeChat } from '../Front-end/src/auth/chatPermissions.js';
+import { ensureAdminAccountCreation } from '../Front-end/src/auth/adminAccountPermissions.js';
+import { ensureTeacherGroupAccess } from '../Front-end/src/auth/teacherGroupPermissions.js';
 
 // A one-time repair for roles created before employee chat was enabled.
 export function migrateEmployeeChatAccess() {
@@ -75,6 +75,26 @@ export function migrateTeacherGroupAccess() {
       if (row) {
         const roles = JSON.parse(row.value);
         const next = ensureTeacherGroupAccess(roles);
+        if (JSON.stringify(roles) !== JSON.stringify(next)) writeStoredData('edu-roles-v1', next, row.version + 1, 'migration');
+      }
+      db.prepare('INSERT INTO app_migrations (name, applied_at) VALUES (?, ?)').run(name, new Date().toISOString());
+    }
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
+}
+// Add read-only staff directories to existing teacher roles.
+export function migrateTeacherDirectories() {
+  const name = 'teacher-directories-v1';
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (!db.prepare('SELECT 1 FROM app_migrations WHERE name = ?').get(name)) {
+      const row = db.prepare("SELECT value, version FROM app_state WHERE key = 'edu-roles-v1'").get();
+      if (row) {
+        const roles = JSON.parse(row.value);
+        const next = roles.map((role) => role.id === 'teacher' ? {
+          ...role,
+          permissions: [...new Set([...(role.permissions || []), 'teachers.view', 'support-teachers.view'])],
+        } : role);
         if (JSON.stringify(roles) !== JSON.stringify(next)) writeStoredData('edu-roles-v1', next, row.version + 1, 'migration');
       }
       db.prepare('INSERT INTO app_migrations (name, applied_at) VALUES (?, ?)').run(name, new Date().toISOString());

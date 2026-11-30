@@ -26,13 +26,27 @@ const bootstrap = async (db) => {
 let db;
 let routeHandler;
 let finishing;
+let telegramBot;
+let notificationWorker;
+let recordSystemEvent;
 const application = createApplicationServer({
   handler: (req, res) => {
     if (!routeHandler) throw fail(503, 'server_starting', 'Server ishga tushmoqda.');
-    return routeHandler(req, res);
+    return routeHandler(req, res, { sendDocument: telegramBot?.sendDocument });
   },
-  closeResources: () => db?.close(),
+  closeResources: async () => {
+    try { await notificationWorker?.stop(); }
+    finally {
+      try { await telegramBot?.stop(); }
+      finally { db?.close(); }
+    }
+  },
   onFatalError: () => finish(1, 'server_error'),
+  onRequestError(req) {
+    if (['POST', 'PUT', 'DELETE'].includes(req.method) && /^\/api\/(?:state|records|admin\/accounts)(?:[/?]|$)/.test(req.url)) {
+      recordSystemEvent?.('business');
+    }
+  },
 });
 function finish(exitCode, reason) {
   if (!finishing) {
@@ -48,18 +62,42 @@ async function start() {
   ({ db } = await import('./database.js'));
   await bootstrap(db);
   if (finishing) return;
-  const { migrateAdminAccountCreation, migrateEmployeeChatAccess, migrateInvitedAccountsToActive, migrateTeacherGroupAccess } = await import('./migrations.js');
+  const { migrateAdminAccountCreation, migrateEmployeeChatAccess, migrateInvitedAccountsToActive, migrateTeacherGroupAccess, migrateTeacherDirectories } = await import('./migrations.js');
   const { handler } = await import('./routes.js');
   if (finishing) return;
-  migrateEmployeeChatAccess();
-  migrateAdminAccountCreation();
-  migrateInvitedAccountsToActive();
-  migrateTeacherGroupAccess();
+  const { migrateTelegramBinding } = await import('./Telegram_Bot/binding.js');
+  const events = await import('./Telegram_Bot/notifications/events.js');
+  if (finishing) return;
+  migrateTelegramBinding();
+  events.migrateTelegramNotifications();
+  recordSystemEvent = events.recordSystemEvent;
+  try {
+    migrateEmployeeChatAccess();
+    migrateAdminAccountCreation();
+    migrateInvitedAccountsToActive();
+    migrateTeacherGroupAccess();
+    migrateTeacherDirectories();
+  } catch (error) {
+    recordSystemEvent('migration');
+    throw error;
+  }
   // A fresh application run must require a fresh sign-in, rather than reuse
   // cookies issued by an earlier server process.
   db.prepare('DELETE FROM sessions').run();
   routeHandler = handler;
   console.log(`EduControl API listening on http://${HOST}:${address.port}`);
+  if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+    try {
+      const { startTelegramBot } = await import('./Telegram_Bot/index.js');
+      const { startNotificationWorker } = await import('./Telegram_Bot/notifications/worker.js');
+      if (!finishing) {
+        telegramBot = startTelegramBot({ onDisconnect: () => recordSystemEvent('connection') });
+        if (telegramBot) notificationWorker = startNotificationWorker(telegramBot.sendMessage);
+      }
+    } catch {
+      console.error('Telegram botni ishga tushirib bo‘lmadi.');
+    }
+  }
 }
 
 try {

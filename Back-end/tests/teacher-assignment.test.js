@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eligiblePeople, parseSubjects } from '../../src/admin/pages/teachers/teacherAssignment.js';
+import { eligiblePeople, parseSubjects } from '../../Front-end/src/admin/pages/teachers/teacherAssignment.js';
 
 test('English teachers remain assignable to IELTS and CEFR courses, including custom subjects', () => {
   const englishTeacher = { id: 'english', status: 'active', subjects: ['Ingliz tili'] };

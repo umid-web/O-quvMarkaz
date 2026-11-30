@@ -1,0 +1,23 @@
+.analytics {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+
+  &__filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); align-items: end; gap: 0.8rem; }
+  &__filters label { display: grid; min-width: 0; gap: 0.35rem; font-size: 0.82rem; }
+  &__filters .input { width: 100%; min-width: 0; }
+  &__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  &__actions select { width: auto; }
+  &__metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 0.7rem; margin: 0; }
+  &__metrics > div { padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 0.7rem; background: var(--surface); }
+  &__metrics dt { color: var(--text-muted); font-size: 0.8rem; }
+  &__metrics dd { margin: 0.35rem 0 0; font-size: 1.15rem; font-weight: 650; }
+  &__charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 1rem; }
+  &__charts:empty { display: none; }
+  &__charts > * { min-width: 0; }
+  &__scroll { overflow-x: auto; }
+  &__table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  &__table th, &__table td { white-space: nowrap; text-align: left; border-bottom: 1px solid var(--border); padding: 0.65rem; }
+  &__table th { color: var(--text-muted); }
+  &__scroll + &__actions { margin-top: 0.75rem; }
+}

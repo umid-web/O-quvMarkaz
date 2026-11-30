@@ -11,7 +11,7 @@ const deferred = () => {
 test('state hydration and serialized writes preserve newer edits and account binding', async (t) => {
   globalThis.window = new EventTarget();
   const originalFetch = globalThis.fetch;
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom' });
+  const vite = await createServer({ configFile: false, root: 'Front-end', server: { middlewareMode: true, ws: false }, appType: 'custom' });
   const api = await vite.ssrLoadModule('/src/api/backend.js');
   const { memoryCache } = await vite.ssrLoadModule('/src/api/memoryStore.js');
   t.after(async () => { api.clearBackendSession(); await vite.close(); globalThis.fetch = originalFetch; });

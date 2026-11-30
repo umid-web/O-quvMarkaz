@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 test('polling an absent activity or notification list permits its first save', async (t) => {
   globalThis.window = new EventTarget();
   const realFetch = globalThis.fetch;
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom' });
+  const vite = await createServer({ configFile: false, root: 'Front-end', server: { middlewareMode: true, ws: false }, appType: 'custom' });
   const api = await vite.ssrLoadModule('/src/api/backend.js');
   const { memoryCache } = await vite.ssrLoadModule('/src/api/memoryStore.js');
   t.after(async () => { api.clearBackendSession(); globalThis.fetch = realFetch; await vite.close(); });

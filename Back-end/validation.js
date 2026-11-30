@@ -59,7 +59,8 @@ function validateDomainRecord(key, record) {
   }
   optionalNumber(record, 'monthlySalary', { max: 1_000_000_000 });
   optionalString(record, 'subject', 300);
-  for (const field of ['name', 'title', 'firstName', 'lastName', 'phone', 'parentPhone', 'address', 'course', 'group', 'note', 'date', 'period', 'method', 'category', 'room', 'start', 'end', 'email', 'login', 'roleId', 'teacherId', 'studentId', 'description', 'color', 'kind', 'month']) optionalString(record, field, field === 'note' || field === 'address' ? 2000 : 300);
+  for (const field of ['name', 'title', 'firstName', 'lastName', 'phone', 'parentPhone', 'address', 'course', 'group', 'note', 'date', 'period', 'method', 'category', 'room', 'start', 'end', 'email', 'login', 'roleId', 'teacherId', 'description', 'color', 'kind', 'month']) optionalString(record, field, field === 'note' || field === 'address' ? 2000 : 300);
+  if (key !== 'edu-payments-v1' || !Number.isSafeInteger(record.studentId)) optionalString(record, 'studentId', 300);
   if (statuses[key] && record.status !== undefined && !statuses[key].has(record.status)) throw fail(400, 'invalid_record', `Invalid status for ${key}.`);
   if (key === 'edu-users-v1') {
     if (record.status !== undefined && !['active', 'blocked'].includes(record.status)) throw fail(400, 'invalid_record', 'User status must be active or blocked.');
@@ -80,6 +81,7 @@ function validateDomainRecord(key, record) {
   }
   if (key === 'edu-students-v1' && record.gender !== undefined && !['male', 'female'].includes(record.gender)) throw fail(400, 'invalid_record', 'Student gender must be male or female.');
   if (key === 'edu-groups-v1' && record.days !== undefined && (!Array.isArray(record.days) || record.days.some((day) => !Number.isInteger(day) || day < 1 || day > 6) || new Set(record.days).size !== record.days.length)) throw fail(400, 'invalid_record', 'Group days must be unique weekdays from 1 to 6.');
+  if (key === 'edu-groups-v1' && record.monthlyFee !== undefined && (!Number.isSafeInteger(record.monthlyFee) || record.monthlyFee <= 0)) throw fail(400, 'invalid_record', 'Guruhning oylik to‘lovi musbat butun son bo‘lsin.');
   if (key === 'edu-payments-v1' && record.amount !== undefined && record.amount <= 0) throw fail(400, 'invalid_record', 'Payment amount must be greater than zero.');
   if (key === 'edu-expenses-v1' && record.amount !== undefined && record.amount <= 0) throw fail(400, 'invalid_record', 'Expense amount must be greater than zero.');
 }

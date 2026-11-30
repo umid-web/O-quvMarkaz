@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 test('partial migration failures keep recovered drafts exportable while blocking entry', async (t) => {
   const previousWindow = globalThis.window;
   t.after(() => { globalThis.window = previousWindow; });
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom' });
+  const vite = await createServer({ configFile: false, root: 'Front-end', server: { middlewareMode: true, ws: false }, appType: 'custom' });
   t.after(() => vite.close());
   const memory = await vite.ssrLoadModule('/src/api/memoryStore.js');
   const { default: Recovery } = await vite.ssrLoadModule('/src/api/LegacyCacheRecovery.jsx');
@@ -35,7 +35,7 @@ test('partial migration failures keep recovered drafts exportable while blocking
 });
 
 test('migration retries retain distinct recovered snapshots after partial cleanup failures', async (t) => {
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom' });
+  const vite = await createServer({ configFile: false, root: 'Front-end', server: { middlewareMode: true, ws: false }, appType: 'custom' });
   t.after(() => vite.close());
   const memory = await vite.ssrLoadModule('/src/api/memoryStore.js');
   const key = 'edu-students-v1';
@@ -76,7 +76,7 @@ test('migration retries retain distinct recovered snapshots after partial cleanu
 
 test('rejected auxiliary writes cannot leave phantom notification or activity snapshots', async (t) => {
   globalThis.window = new EventTarget();
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom' });
+  const vite = await createServer({ configFile: false, root: 'Front-end', server: { middlewareMode: true, ws: false }, appType: 'custom' });
   t.after(() => vite.close());
   const memory = await vite.ssrLoadModule('/src/api/memoryStore.js');
   const notifications = await vite.ssrLoadModule('/src/admin/activity/notificationStore.js');

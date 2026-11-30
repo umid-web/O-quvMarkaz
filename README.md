@@ -88,7 +88,7 @@ Aniq dependency diapazonlari `package.json`, o‘rnatiladigan versiyalar `packag
 | `npm run api` | Backendni `.env` bilan ishga tushirish |
 | `npm run api:dev` | Backendni fayllar o‘zgarganda qayta ishga tushirish |
 | `npm start` | Backendni ishga tushirish; frontendni tarqatmaydi |
-| `npm run build` | Frontendni `dist/` ga yig‘ish |
+| `npm run build` | Frontendni `Front-end/dist/` ga yig‘ish |
 | `npm run preview` | Yig‘ilgan frontendni mahalliy ko‘rish |
 | `npm run lint` | Oxlint tekshiruvi |
 | `npm run test:api` | Backend va integratsiya testlari |
@@ -110,7 +110,7 @@ Aniq dependency diapazonlari `package.json`, o‘rnatiladigan versiyalar `packag
 | `teacher` | Ustoz | Shaxsiy guruhlar, talabalar, jadval, davomat va ish haqi |
 | `custom-*` | Maxsus rol | Administrator belgilagan ruxsatlar |
 
-Bu jadval standart shablonlarning qisqa tavsifi. Amaldagi huquqlar bazadagi rol sozlamalariga bog‘liq. Standart rollarga umumiy dashboard, chat, bildirishnoma va faoliyat ruxsatlari ham qo‘shiladi; aniq ro‘yxat `src/auth/chatPermissions.js` va `usersData.js` da.
+Bu jadval standart shablonlarning qisqa tavsifi. Amaldagi huquqlar bazadagi rol sozlamalariga bog‘liq. Standart rollarga umumiy dashboard, chat, bildirishnoma va faoliyat ruxsatlari ham qo‘shiladi; aniq ro‘yxat `Front-end/src/auth/chatPermissions.js` va `usersData.js` da.
 
 Ruxsat shakli: `<modul>.<amal>`, masalan `students.view`, `payments.create`, `attendance.edit`. Modullar qo‘llaydigan amallar bir xil emas: ko‘rish, yaratish, tahrirlash, o‘chirish va eksport mavjudligiga qarab beriladi.
 
@@ -395,7 +395,7 @@ Bu ro‘yxat 100% xavfsizlik yoki to‘liq pentest kafolati emas. Batafsil: [SEC
 Namuna konfiguratsiya va ko‘rsatmalar: [deploy/README.md](deploy/README.md), [Nginx konfiguratsiyasi](deploy/nginx.conf.example).
 
 1. Paketlarni lock fayli bilan o‘rnating; test, lint va build bajaring.
-2. Frontendning faqat `dist/` fayllarini web-root’ga joylang.
+2. Frontendning faqat `Front-end/dist/` fayllarini web-root’ga joylang.
 3. Backendni alohida, root/Administrator bo‘lmagan xizmat foydalanuvchisi bilan ishga tushiring.
 4. `NODE_ENV=production`, aniq HTTPS `APP_ORIGINS` va tegishli DB yo‘lini sozlang.
 5. TLS reverse proxy orqali `/api` ni backendga uzating; SPA ichki yo‘llarini `index.html` ga qaytaring.
@@ -435,31 +435,34 @@ Back-end/
   serverLifecycle.js    Server hayot sikli yordamchilari
   tests/                Testlar
   .env.example          Sozlama namunasi
-src/
-  App.jsx               Marshrutlar, sessiya va ruxsatli kirish
-  main.jsx              Frontend kirish nuqtasi
-  api/backend.js        API, RAM navbati, server tasdig‘i va sessiya avlodi
-  api/memoryStore.js    React external store, RAM identity va eski keshni tozalash
-  api/LegacyCacheRecovery.jsx  Eski qoralamalarni foydalanuvchi orqali eksport qilish
-  auth/                 Login, parol va shaxsiy xavfsizlik
-  Reception/            Qabul xodimi paneli
-  Teacher/              Ustozning shaxsiy ko‘rinishlari
-  admin/
-    navigation.js       Menyu tavsifi; route’lar App.jsx da alohida
-    layout/             Umumiy panel maketi
-    components/         Grafik va UI komponentlar
-    pages/              O‘quv, moliya va tizim modullari
-    activity/           Faoliyat va bildirishnomalar mantig‘i
-    data/               Dashboard hisoblari va variantlari
-    utils/              Pul/sana/telefon va PDF yordamchilari
-    styles/             Umumiy uslublar va tema tokenlari
-public/theme-init.js     Tema boshlang‘ich yuklanishi
-dist/                    Frontend build natijasi
-  index.html             Build kirish sahifasi
-  assets/                Hashli JavaScript va CSS fayllari
+Front-end/
+  src/
+    App.jsx               Marshrutlar, sessiya va ruxsatli kirish
+    main.jsx              Frontend kirish nuqtasi
+    api/backend.js        API, RAM navbati, server tasdig‘i va sessiya avlodi
+    api/memoryStore.js    React external store, RAM identity va eski keshni tozalash
+    api/LegacyCacheRecovery.jsx  Eski qoralamalarni foydalanuvchi orqali eksport qilish
+    auth/                 Login, parol va shaxsiy xavfsizlik
+    Reception/            Qabul xodimi paneli
+    Teacher/              Ustozning shaxsiy ko‘rinishlari
+    admin/
+      navigation.js       Menyu tavsifi; route’lar App.jsx da alohida
+      layout/             Umumiy panel maketi
+      components/         Grafik va UI komponentlar
+      pages/              O‘quv, moliya va tizim modullari
+      activity/           Faoliyat va bildirishnomalar mantig‘i
+      data/               Dashboard hisoblari va variantlari
+      utils/              Pul/sana/telefon va PDF yordamchilari
+      styles/             Umumiy uslublar va tema tokenlari
+  public/theme-init.js     Tema boshlang‘ich yuklanishi
+  dist/                    Frontend build natijasi
+    index.html             Build kirish sahifasi
+    assets/                Hashli JavaScript va CSS fayllari
+  index.html             Frontend kirish sahifasi
+  vite.config.js         Vite va development API proxy
+  dev-server.js          Frontend development serveri
 deploy/                  Nginx va systemd namunalari, deploy qo‘llanmasi
 .github/                 GitHub avtomatlashtirish fayllari
-vite.config.js           Vite va development API proxy
 package.json             Skriptlar va dependency diapazonlari
 package-lock.json        O‘rnatish uchun aniq versiyalar
 ```
@@ -468,11 +471,11 @@ package-lock.json        O‘rnatish uchun aniq versiyalar
 
 Sahifa/menyudan tashqari `App.jsx` route va guard’larini, frontend hamda backend ruxsat kataloglarini, saqlash kalitini, validation, scope/privacy va yozish qoidalarini ham moslang. `navigation.js` ga element qo‘shish o‘zi backend ruxsati yoki marshrut yaratmaydi. Tegishli integratsiya testini qo‘shing.
 
-### `dist/assets` papkasi
+### `Front-end/dist/assets` papkasi
 
 Bu papka `npm run build` natijasida yaratiladi. Unda `index-<hash>.js`, `index-<hash>.css`, sahifa va komponentlarning JavaScript/CSS bo‘laklari, grafik kutubxonalari hamda ikonka modullari joylashadi. Masalan, `TeacherPages-<hash>.css` ustoz sahifalarining yig‘ilgan uslublaridir. `App.jsx` dagi `lazy()` importlari sahifalarni kerak bo‘lganda yuklash imkonini beradi.
 
-O‘zgartirishlarni `src/` ichidagi `.jsx`, `.js`, `.scss` yoki `.css` manbalarida bajaring, keyin qayta build qiling. `dist/assets` ichidagi qo‘lda qilingan tahrirlar keyingi buildda yo‘qoladi. Hashlar buildga qarab almashadi; deploy paytida mos `index.html` va barcha build fayllarini birga yangilang. `dist` backend kodi va SQLite bazasini o‘z ichiga olmaydi.
+O‘zgartirishlarni `Front-end/src/` ichidagi `.jsx`, `.js`, `.scss` yoki `.css` manbalarida bajaring, keyin qayta build qiling. `Front-end/dist/assets` ichidagi qo‘lda qilingan tahrirlar keyingi buildda yo‘qoladi. Hashlar buildga qarab almashadi; deploy paytida mos `index.html` va barcha build fayllarini birga yangilang. `Front-end/dist` backend kodi va SQLite bazasini o‘z ichiga olmaydi.
 
 ## Tekshiruvlar va Nosozliklarni Aniqlash
 

@@ -2,7 +2,7 @@
 
 Bu papka tayyorlash uchun namuna; serverga o'rnatilmadi. Linux + Nginx + alohida Node xizmati uchun mo'ljallangan.
 
-1. Frontendni `npm run build` bilan yig'ing va faqat `dist` papkasini Nginx root'iga joylang. Repozitoriy, `.env` va SQLite fayllarini web-root'ga qo'ymang.
+1. Frontendni `npm run build` bilan yig'ing va `Front-end/dist` papkasini Nginx root'i sifatida ishlating. Repozitoriy, `.env` va SQLite fayllarini web-root'ga qo'ymang.
 2. `nginx.conf.example` ichida `example.com`, sertifikat va root yo'llarini almashtiring. Faylni Nginx `http {}` kontekstiga kiriting. Avval `nginx -t`, keyin reload bajaring. Bu muhitda Nginx mavjudligi/sintaksisi tekshirilmadi.
 3. Node muhiti: `NODE_ENV=production`, `API_HOST=127.0.0.1`, `API_PORT=3001`, `APP_ORIGINS=https://sizning-domeningiz`, `COOKIE_SAME_SITE=Lax`. SQLite faylini faqat xizmat foydalanuvchisi o'qiydigan alohida joyda saqlang. Node'ni root/Administrator sifatida ishlatmang.
 4. Firewall'da tashqariga faqat HTTPS, kerak bo'lsa HTTP redirect va cheklangan administrator IP'laridan SSH oching. 3001 va Vite portlarini ochmang. Mavjud masofaviy boshqaruv ulanishini tekshirmasdan firewall qoidasini o'zgartirmang.

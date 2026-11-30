@@ -20,7 +20,7 @@ test('private data migration, API hydration, optimistic rollback, logout and acc
   globalThis.localStorage = window.localStorage = new BrowserStorage();
   globalThis.sessionStorage = window.sessionStorage = new BrowserStorage();
   const realFetch = globalThis.fetch;
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom' });
+  const vite = await createServer({ configFile: false, root: 'Front-end', server: { middlewareMode: true, ws: false }, appType: 'custom' });
   t.after(async () => { await vite.close(); globalThis.fetch = realFetch; });
   const memory = await vite.ssrLoadModule('/src/api/memoryStore.js');
   const api = await vite.ssrLoadModule('/src/api/backend.js');
@@ -210,7 +210,7 @@ test('application has no private disk persistence or native Storage monkeypatch'
     const entries = await readdir(dir, { withFileTypes: true });
     return (await Promise.all(entries.map((entry) => entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)]))).flat();
   }
-  for (const path of await files('src')) {
+  for (const path of await files(join('Front-end', 'src'))) {
     if (!/\.(jsx?|tsx?)$/.test(path)) continue;
     const source = await readFile(path, 'utf8');
     assert.doesNotMatch(source, /indexedDB|redux-persist|localforage|Storage\.prototype/);

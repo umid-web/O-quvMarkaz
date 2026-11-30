@@ -2,6 +2,7 @@ import { db } from './database.js';
 import { BODY_LIMIT, fail } from './http.js';
 import { collections } from './permissions.js';
 import { nowIso } from './audit.js';
+import { captureChanges, tracksCollection } from './Telegram_Bot/notifications/events.js';
 
 const objectCollections = new Set(['edu-attendance-v1', 'edu-settings-v1', 'edu-chat-presence-v1']);
 const scalarCollections = new Set(['edu-schedule-rooms-v1']);
@@ -54,8 +55,15 @@ export function readStoredData(key) {
   return { value, version: stateRow.version, exists: true, row: stateRow };
 }
 
-export function writeStoredData(key, value, version, actorId) {
+export function writeStoredData(key, value, version, actorId, { capture = false } = {}) {
   const updatedAt = nowIso();
+  const track = capture && tracksCollection(key) && Array.isArray(value);
+  let prior = [];
+  if (track) {
+    const normalized = db.prepare('SELECT 1 FROM normalized_collections WHERE collection_key=?').get(key);
+    const legacy = !normalized && db.prepare('SELECT value FROM app_state WHERE key=?').get(key);
+    prior = normalized ? readStoredData(key).value : legacy ? JSON.parse(legacy.value) : [];
+  }
   const encoded = JSON.stringify(value);
   if (Buffer.byteLength(encoded, 'utf8') > BODY_LIMIT) throw fail(413, 'payload_too_large', 'Saqlanadigan ma’lumot hajmi ruxsat etilgan chegaradan oshdi.');
   if (isRecordCollection(key)) {
@@ -74,4 +82,5 @@ export function writeStoredData(key, value, version, actorId) {
   db.prepare(`INSERT INTO app_state (key, value, version, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET value=excluded.value, version=excluded.version, updated_at=excluded.updated_at, updated_by=excluded.updated_by`)
     .run(key, encoded, version, updatedAt, actorId);
+  if (track) captureChanges(key, prior ?? [], value, actorId, Date.parse(updatedAt));
 }

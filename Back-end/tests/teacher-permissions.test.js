@@ -9,7 +9,7 @@ test('teacher controls follow granted attendance, payment and salary permissions
   const cache = new Map();
   globalThis.localStorage = { getItem: (key) => cache.get(key) ?? null };
   globalThis.sessionStorage = { getItem: (key) => ({ educontrol_logged_in: 'true', educontrol_role: 'teacher' })[key] ?? null };
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom' });
+  const vite = await createServer({ configFile: false, root: 'Front-end', server: { middlewareMode: true, ws: false }, appType: 'custom' });
   t.after(() => vite.close());
   const { publishCollection, sessionIdentity } = await vite.ssrLoadModule('/src/api/memoryStore.js');
   sessionIdentity.setItem('educontrol_logged_in', 'true');

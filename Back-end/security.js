@@ -69,13 +69,21 @@ export async function verifyPassword(password, encoded) {
   } catch (error) { if (error.status === 503) throw error; return false; }
 }
 
+function sessionAbsoluteExpiry(session) {
+  return Date.parse(session.created_at) + 12 * 60 * 60 * 1000;
+}
+
+export function isActiveSession(session, now) {
+  return !!session && session.expires_at > now && sessionAbsoluteExpiry(session) > now;
+}
+
 export function accountFrom(req) {
   const token = parseCookies(req.headers.cookie)[COOKIE];
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const tokenHash = digest(token);
   const session = db.prepare('SELECT account_id, expires_at, created_at FROM sessions WHERE token_hash = ?').get(tokenHash);
-  const absoluteExpiry = session ? Date.parse(session.created_at) + 12 * 60 * 60 * 1000 : 0;
-  if (!session || session.expires_at <= Date.now() || !Number.isFinite(absoluteExpiry) || absoluteExpiry <= Date.now()) {
+  const now = Date.now();
+  if (!isActiveSession(session, now)) {
     if (session) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
     return null;
   }
@@ -84,7 +92,7 @@ export function accountFrom(req) {
     db.prepare('DELETE FROM sessions WHERE account_id = ?').run(session.account_id);
     return null;
   }
-  db.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?').run(Math.min(absoluteExpiry, Date.now() + sessionTtlMs()), tokenHash);
+  db.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?').run(Math.min(sessionAbsoluteExpiry(session), now + sessionTtlMs()), tokenHash);
   return account;
 }
 

@@ -14,7 +14,7 @@ export function safeErrorDetails(error) {
   return { type, ...(code ? { code } : {}), ...(locations.length ? { locations } : {}) };
 }
 
-export function createApplicationServer({ handler, closeResources = () => {}, logger = console, shutdownGraceMs = 10_000, onFatalError } = {}) {
+export function createApplicationServer({ handler, closeResources = () => {}, logger = console, shutdownGraceMs = 10_000, onFatalError, onRequestError } = {}) {
   if (typeof handler !== 'function') throw new TypeError('A request handler is required.');
   if (!Number.isInteger(shutdownGraceMs) || shutdownGraceMs < 1) throw new TypeError('shutdownGraceMs must be a positive integer.');
 
@@ -61,7 +61,10 @@ export function createApplicationServer({ handler, closeResources = () => {}, lo
       const expected = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599;
       const status = expected ? error.status : 500;
       const code = expected && /^[a-z][a-z0-9_]{0,79}$/.test(error.code || '') ? error.code : 'internal_error';
-      if (status >= 500) log('error', 'request_error', { requestId, method, status, ...safeErrorDetails(error) });
+      if (status >= 500) {
+        log('error', 'request_error', { requestId, method, status, ...safeErrorDetails(error) });
+        try { onRequestError?.(req, status); } catch { /* Error reporting must stay available. */ }
+      }
       if (res.destroyed || res.writableEnded) return;
       if (!res.headersSent) json(res, status, { error: code, message: expected ? error.message : 'Serverda kutilmagan xato yuz berdi.', requestId });
       else res.destroy();

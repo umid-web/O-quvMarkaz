@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchingStudentGroups, matchesCourse, activeCourseNames } from '../../src/admin/pages/courses/courseMatching.js';
+import { matchingStudentGroups, matchesCourse, activeCourseNames } from '../../Front-end/src/admin/pages/courses/courseMatching.js';
 
 test('typing a subject finds active IELTS/CEFR groups from saved course metadata', () => {
   const courses = [

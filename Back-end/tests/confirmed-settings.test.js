@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 test('settings confirmation and financial callbacks preserve server state across errors and session changes', async (t) => {
   globalThis.window = new EventTarget();
   const realFetch = globalThis.fetch;
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom' });
+  const vite = await createServer({ configFile: false, root: 'Front-end', server: { middlewareMode: true, ws: false }, appType: 'custom' });
   t.after(async () => { await vite.close(); globalThis.fetch = realFetch; });
   const memory = await vite.ssrLoadModule('/src/api/memoryStore.js');
   const api = await vite.ssrLoadModule('/src/api/backend.js');

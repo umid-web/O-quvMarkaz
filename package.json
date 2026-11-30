@@ -7,10 +7,10 @@
     "test:api": "node --test Back-end/tests/*.test.js",
     "verify": "npm run lint && npm run test:api && npm run build",
     "db:backup": "node --env-file-if-exists=Back-end/.env Back-end/backup.js",
-    "dev": "node dev-server.js",
-    "build": "vite build",
+    "dev": "node Front-end/dev-server.js",
+    "build": "vite build Front-end",
     "lint": "oxlint",
-    "preview": "vite preview",
+    "preview": "vite preview Front-end",
     "api": "node --env-file-if-exists=Back-end/.env Back-end/index.js",
     "api:dev": "node --watch --env-file-if-exists=Back-end/.env Back-end/index.js",
     "start": "node --env-file-if-exists=Back-end/.env Back-end/index.js"
@@ -20,13 +20,15 @@
   },
   "dependencies": {
     "axios": "^1.20.0",
+    "exceljs": "^4.4.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.58.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.4",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "telegraf": "^4.16.3"
   },
   "devDependencies": {
     "@types/react": "^19.2.18",

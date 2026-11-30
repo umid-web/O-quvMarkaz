@@ -37,7 +37,7 @@ test('read-only teacher caches do not attempt writes; authorized changes still s
     if (path.endsWith('/auth/logout')) return Response.json({ ok: true });
     return Response.json({ state: serverState, versions, writable, empty: false });
   };
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true }, appType: 'custom' });
+  const vite = await createServer({ configFile: false, root: 'Front-end', server: { middlewareMode: true }, appType: 'custom' });
   t.after(async () => { await vite.close(); globalThis.fetch = realFetch; });
   const api = await vite.ssrLoadModule('/src/api/backend.js');
   const { memoryCache, sessionIdentity, publishCollection } = await vite.ssrLoadModule('/src/api/memoryStore.js');

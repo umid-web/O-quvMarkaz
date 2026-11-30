@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
-import { createServer } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { createServer, normalizePath } from 'vite';
+
+const harnessUrl = `/@fs/${normalizePath(fileURLToPath(new URL('./helpers/callHookHarness.js', import.meta.url)))}`;
 
 const deferred = () => {
   let resolve;
@@ -17,17 +20,17 @@ const streamFixture = () => {
 test('camera and microphone call lifecycle with controlled media, WebRTC and network doubles', async (t) => {
   const originals = Object.fromEntries(['window', 'navigator', 'fetch', 'RTCPeerConnection'].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   const vite = await createServer({
-    configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom',
+    configFile: false, root: 'Front-end', server: { middlewareMode: true, ws: false }, appType: 'custom',
     plugins: [{
       name: 'call-hook-lifecycle-double',
       transform(source, id) {
         if (id.replaceAll('\\', '/').endsWith('/src/admin/pages/chat/useChatCall.js')) {
-          return source.replace("from 'react'", "from '/Back-end/tests/helpers/callHookHarness.js'");
+          return source.replace("from 'react'", `from '${harnessUrl}'`);
         }
       },
     }],
   });
-  const { createHookHarness } = await vite.ssrLoadModule('/Back-end/tests/helpers/callHookHarness.js');
+  const { createHookHarness } = await vite.ssrLoadModule(harnessUrl);
   const { useChatCall } = await vite.ssrLoadModule('/src/admin/pages/chat/useChatCall.js');
   const api = await vite.ssrLoadModule('/src/api/backend.js');
   let harness;
