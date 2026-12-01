@@ -23,6 +23,8 @@ Ushbu README repozitoriydagi kodning 2026-11-16 holatini tushuntiradi. Imkoniyat
 
 ## Tez boshlash
 
+**Eng oson yo‘l (Windows, server kompyuteri):** Node.js 24+ ni o‘rnating va `start.bat` ni oching. U paketlarni o‘rnatadi, `.env` ni tayyorlaydi, firewall ruxsatini so‘raydi, server va saytni ochadi. Keyin Windows ilovasi serverni o‘zi topadi, Android ilovasi esa shu Wi-Fi tarmog‘idan qidiradi. Quyidagi qadamlar qo‘lda sozlash uchun.
+
 Talablar: **Node.js 24 yoki yangiroq**, npm va zamonaviy brauzer. Backend `node:sqlite` dan foydalanadi; alohida PostgreSQL/MySQL o‘rnatish talab qilinmaydi.
 
 Loyiha ildizida, PowerShell orqali:

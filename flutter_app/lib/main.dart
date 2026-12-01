@@ -50,7 +50,7 @@ class CrmShellPage extends StatefulWidget {
 
 class _CrmShellPageState extends State<CrmShellPage> {
   static const _prefBackendUrlKey = 'backend_url';
-  // Set by build-apps.ps1 (start.bat registers a folder too).
+  // Optional build-time folder; normally start.bat registers one.
   // Only a PC that has such a folder runs the server;
   // every other PC and phone connects to it over the network.
   static const _serverDir = String.fromEnvironment('SERVER_DIR');

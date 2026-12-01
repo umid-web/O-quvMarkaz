@@ -21,10 +21,9 @@ Copy-Item "$root\Front-end\dist\*" $web -Recurse
 
 Push-Location $app
 try {
-    # Phones and other PCs do not have this folder, so they look for the server on Wi-Fi.
-    $define = '--dart-define=SERVER_DIR=' + $root.Replace('\', '/')
+    # No SERVER_DIR: only a PC where start.bat was run starts the server.
     & flutter.bat build apk --release; Assert-Ok 'APK build'
-    & flutter.bat build windows --release $define; Assert-Ok 'Windows build'
+    & flutter.bat build windows --release; Assert-Ok 'Windows build'
 } finally { Pop-Location }
 
 # Other PCs may not have the Visual C++ runtime installed.

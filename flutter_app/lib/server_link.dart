@@ -149,6 +149,8 @@ class LocalBackend {
         node,
         ['--env-file-if-exists=Back-end/.env', 'Back-end/index.js'],
         workingDirectory: dir,
+        // Phones connect over Wi-Fi; this overrides a loopback-only .env.
+        environment: {'API_HOST': '0.0.0.0'},
         mode: ProcessStartMode.detached,
       );
     } on ProcessException {

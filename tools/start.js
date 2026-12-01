@@ -1,6 +1,7 @@
 // One-step start for a fresh download: packages, .env, API and web app.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { networkInterfaces } from 'node:os';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,8 +35,17 @@ if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
 if (process.argv.includes('--setup-only')) process.exit(0);
 
 process.loadEnvFile(envFile);
-const health = `http://127.0.0.1:${process.env.API_PORT || 3001}/api/health`;
-const alive = () => fetch(health, { signal: AbortSignal.timeout(1000) })
+// Phones reach this server over Wi-Fi, so it must not listen on loopback only.
+process.env.API_HOST = '0.0.0.0';
+const port = Number(process.env.API_PORT || 3001);
+
+if (process.platform === 'win32' && spawnSync('netsh', ['advfirewall', 'firewall', 'show', 'rule', 'name=EduControlAPI']).status !== 0) {
+  console.log('Telefonlar ulanishi uchun Windows firewall ruxsati so‘raladi. "Ha" ni bosing.');
+  const rule = `advfirewall firewall add rule name=EduControlAPI dir=in action=allow protocol=TCP localport=${port} remoteip=localsubnet profile=any`;
+  const result = spawnSync('powershell', ['-NoProfile', '-Command', `Start-Process netsh -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '${rule}'`]);
+  if (result.status !== 0) console.log('Firewall ruxsati berilmadi: APK ulana olmasligi mumkin.');
+}
+const alive = (host = '127.0.0.1') => fetch(`http://${host}:${port}/api/health`, { signal: AbortSignal.timeout(1000) })
   .then(async (response) => response.ok && (await response.json()).status === 'ok').catch(() => false);
 
 let api;
@@ -44,6 +54,12 @@ else {
   api = spawn(process.execPath, ['Back-end/index.js'], { cwd: root, stdio: 'inherit' });
   for (let i = 0; i < 40 && api.exitCode === null && !(await alive()); i += 1) await new Promise((done) => { setTimeout(done, 500); });
   if (!(await alive())) { api.kill(); stop('Server ishga tushmadi. Yuqoridagi xabarni o‘qing.'); }
+}
+
+for (const { address, family, internal } of Object.values(networkInterfaces()).flat()) {
+  if (family !== 'IPv4' || internal || address.startsWith('169.254.')) continue;
+  if (await alive(address)) console.log(`Telefon uchun server manzili: http://${address}:${port}`);
+  else console.log(`${address} da server ochilmadi. Eski serverni to‘xtatib, start.bat ni qayta oching.`);
 }
 
 const web = spawn(process.execPath, ['Front-end/dev-server.js'], { cwd: root, stdio: 'inherit' });
