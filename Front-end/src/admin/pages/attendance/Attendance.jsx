@@ -164,24 +164,34 @@ const Attendance = () => {
       </div>
 
       <div className="att-layout">
-        <aside className="att-groups" aria-label="Guruhlar">
-          {groups.map((g) => {
-            const n = students.filter((s) => s.group === g.code && s.status === 'active').length;
-            const record = records[`${g.code}|${date}`];
-            const done = record?.lessonStatus === 'held' || hasAttendanceMarks(record);
-            const scheduled = g.days.includes(parseIso(date).getDay()) && (!g.startDate || date >= g.startDate);
-            return (
-              <button key={g.code} type="button" className={`att-group${g.code === code ? ' is-active' : ''}`} onClick={() => setCode(g.code)}>
-                <span className="att-group__top">
-                  <strong>{g.code}</strong>
-                  {record?.lessonStatus === 'not_held' ? <span className="badge badge--danger">O‘tilmadi</span> : done ? <span className="badge badge--success">O‘tildi</span> : scheduled ? <span className="badge badge--warning">Kutilmoqda</span> : <span className="badge badge--muted">Dars yo‘q</span>}
-                </span>
-                <span className="att-group__meta">{g.course} · {g.start}–{g.end}</span>
-                <span className="att-group__meta"><Users size={13} /> {n} talaba · {g.room}</span>
-              </button>
-            );
-          })}
-        </aside>
+          <aside className="att-groups" aria-label="Guruhlar">
+            <div className="att-groups__header">
+              <span>Faol guruhlar ({groups.length})</span>
+            </div>
+            {groups.length === 0 ? (
+              <div className="att-groups__empty">
+                <Users size={20} className="att-groups__empty-icon" aria-hidden="true" />
+                <span>Faol guruhlar mavjud emas</span>
+              </div>
+            ) : (
+              groups.map((g) => {
+                const n = students.filter((s) => s.group === g.code && s.status === 'active').length;
+                const record = records[`${g.code}|${date}`];
+                const done = record?.lessonStatus === 'held' || hasAttendanceMarks(record);
+                const scheduled = g.days.includes(parseIso(date).getDay()) && (!g.startDate || date >= g.startDate);
+                return (
+                  <button key={g.code} type="button" className={`att-group${g.code === code ? ' is-active' : ''}`} onClick={() => setCode(g.code)}>
+                    <span className="att-group__top">
+                      <strong>{g.code}</strong>
+                      {record?.lessonStatus === 'not_held' ? <span className="badge badge--danger">O‘tilmadi</span> : done ? <span className="badge badge--success">O‘tildi</span> : scheduled ? <span className="badge badge--warning">Kutilmoqda</span> : <span className="badge badge--muted">Dars yo‘q</span>}
+                    </span>
+                    <span className="att-group__meta">{g.course} · {g.start}–{g.end}</span>
+                    <span className="att-group__meta"><Users size={13} /> {n} talaba · {g.room}</span>
+                  </button>
+                );
+              })
+            )}
+          </aside>
 
         <div className="att-main">
           {lessonSummary && (
@@ -213,8 +223,8 @@ const Attendance = () => {
                   <option value="held">Dars o‘tildi</option>
                   <option value="not_held">Dars o‘tilmadi</option>
                 </select>}
-                {canEdit && <button type="button" className="btn btn--secondary btn--sm" disabled={!canMarkNow || !roster.length} onClick={() => markAll('p')}>Hammasi keldi</button>}
-                {canEdit && <button type="button" className="btn btn--primary btn--sm" disabled={!dirty || !canMarkNow} onClick={save}><Save size={15} /> Saqlash</button>}
+                {canEdit && <button type="button" className="btn btn--secondary" disabled={!canMarkNow || !roster.length} onClick={() => markAll('p')}>Hammasi keldi</button>}
+                {canEdit && <button type="button" className="btn btn--primary" disabled={!dirty || !canMarkNow} onClick={save}><Save size={15} /> Saqlash</button>}
               </>
             }
           >

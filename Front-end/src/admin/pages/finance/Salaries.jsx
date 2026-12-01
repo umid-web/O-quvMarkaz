@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { useCurrentTime } from '../../useCurrentTime';
 import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
+import CustomSelect from '../../components/ui/CustomSelect';
 import Avatar from '../../components/ui/Avatar';
 import Modal from '../../components/ui/Modal';
 import { useToast } from '../../components/ui/useToast';
@@ -112,7 +113,7 @@ const Salaries = () => {
       <div className="page-head">
         <div><span className="salary-eyebrow">MOLIYA / ISH HAQI</span><h1>Xodimlar ish haqi</h1><p>Oylik hisoblar, to‘lovlar va qoldiqlar — bir joyda.</p></div>
         <div className="page-head__actions">
-          <label className="salary-month"><CalendarDays size={18} aria-hidden="true" /><select className="input" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Hisob oyi">{months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select></label>
+          <div className="salary-month"><CalendarDays size={18} aria-hidden="true" /><CustomSelect aria-label="Hisob oyi" value={month} onChange={(val) => setMonth(val)} options={months.map((m) => ({ value: m.value, label: m.label }))} /></div>
           <button type="button" className="btn btn--secondary" disabled={loadStatus !== 'ready' || !rows.length} onClick={() => downloadPdf(`ish-haqi-${month}.pdf`, [['Ustoz', 'Hisoblangan', 'Bonus', 'Ushlanma', 'Jami', 'To‘langan', 'Qoldiq', 'Holat'], ...rows.map((r) => [teacherName(r.t), r.base, r.bonus, r.penalty, r.due, r.paid, r.left, SALARY_STATUSES[r.status].label])])}><Download size={16} /> PDF</button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "oxc"],
+  "ignorePatterns": ["flutter_app/**"],
   "env": { "browser": true, "node": true },
   "rules": {
     "eslint/no-undef": "error",

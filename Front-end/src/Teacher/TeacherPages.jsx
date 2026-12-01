@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Banknote, CalendarDays, CheckCircle2, Clock3, CreditCard, GraduationCap, MapPin, Search, Users } from 'lucide-react';
 import Card from '../admin/components/Card';
 import StatCard from '../admin/components/StatCard';
+import CustomSelect from '../admin/components/ui/CustomSelect';
 import Avatar from '../admin/components/ui/Avatar';
 import { findTeacherByGroup, loadTeachers } from '../admin/pages/teachers/teachersStore';
 import { loadSupportTeachers } from '../admin/pages/support-teachers/supportStore';
@@ -127,7 +128,7 @@ function TeacherPages({ view }) {
 
   if (view === 'salaries') return (
     <div className="teacher-page">
-      <header className="teacher-page__heading"><div><span className="teacher-eyebrow">SHAXSIY MA’LUMOT</span><h1>Mening ish haqim</h1><p>Faqat o‘zingizga tegishli oylik hisob-kitob va to‘lovlar tarixi</p></div>{canViewSalary && <label className="teacher-page__date"><CalendarDays size={17}/><select className="teacher-salary-month" aria-label="Ish haqi oyi" value={salaryMonth} onChange={(event) => setSalaryMonth(event.target.value)}>{Array.from({ length: 12 }, (_, index) => { const date = new Date(calendarDate.getFullYear(), calendarDate.getMonth() - index, 1); const value = isoDate(date).slice(0, 7); return <option key={value} value={value}>{new Intl.DateTimeFormat('uz-UZ', { month: 'long', year: 'numeric' }).format(date)}</option>; })}</select></label>}</header>
+      <header className="teacher-page__heading"><div><span className="teacher-eyebrow">SHAXSIY MA’LUMOT</span><h1>Mening ish haqim</h1><p>Faqat o‘zingizga tegishli oylik hisob-kitob va to‘lovlar tarixi</p></div>{canViewSalary && <div className="teacher-page__date"><CalendarDays size={17}/><CustomSelect aria-label="Ish haqi oyi" value={salaryMonth} onChange={(val) => setSalaryMonth(val)} options={Array.from({ length: 12 }, (_, index) => { const date = new Date(calendarDate.getFullYear(), calendarDate.getMonth() - index, 1); const value = isoDate(date).slice(0, 7); return { value, label: new Intl.DateTimeFormat('uz-UZ', { month: 'long', year: 'numeric' }).format(date) }; })} /></div>}</header>
       {payrollNotice ? <Card className="teacher-card" title="Oylik hisob-kitob">{payrollNotice}</Card> : <>
       <section className="teacher-stats teacher-stats--salary"><StatCard title="Hisoblangan jami" value={formatSom(personalSalary.due)} icon={Banknote} tone="primary"/><StatCard title="To‘langan" value={formatSom(personalSalary.paid)} icon={CreditCard} tone="success"/><StatCard title="Qolgan summa" value={formatSom(personalSalary.left)} icon={Banknote} tone="warning"/></section>
       <Card className="teacher-card" title="Oylik hisob-kitob" subtitle={`${teacherName(teacher)} · ${salaryMonth}`}>
@@ -145,7 +146,7 @@ function TeacherPages({ view }) {
       <header className="teacher-page__heading"><div><span className="teacher-eyebrow">O‘QUV JARAYONI</span><h1>Mening o‘quvchilarim</h1><p>Faqat sizga biriktirilgan guruhlardagi faol o‘quvchilar</p></div><div className="teacher-page__date"><CalendarDays size={17}/>{dateLabel}</div></header>
       <div className="teacher-summary"><span><Users size={18}/>{groups.length} ta guruh</span><span><GraduationCap size={18}/>{roster.length} nafar o‘quvchi</span></div>
       <Card className="teacher-card" title="O‘quvchilar ro‘yxati" subtitle={`${visibleStudents.length} nafar o‘quvchi ko‘rsatilmoqda`}>
-        <div className="teacher-toolbar"><label className="teacher-search"><Search size={17}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ism, familiya yoki ID bo‘yicha qidirish" /></label><select className="input teacher-group-filter" value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)} aria-label="Guruh bo‘yicha saralash"><option value="all">Barcha guruhlar</option>{groups.map((group) => <option key={group.code} value={group.code}>{group.code}</option>)}</select></div>
+        <div className="teacher-toolbar"><label className="teacher-search"><Search size={17}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ism, familiya yoki ID bo‘yicha qidirish" /></label><CustomSelect className="teacher-group-filter" value={groupFilter} onChange={(val) => setGroupFilter(val)} aria-label="Guruh bo‘yicha saralash" options={[{ value: 'all', label: 'Barcha guruhlar' }, ...groups.map((group) => ({ value: group.code, label: group.code }))]} /></div>
         {visibleStudents.length ? <div className="teacher-student-grid">{visibleStudents.map((student) => <article className="teacher-student" key={student.id}><Avatar firstName={student.firstName} lastName={student.lastName} /><div className="teacher-student__identity"><strong>{student.lastName} {student.firstName}</strong><span>{student.id}</span></div><span className="teacher-tag">{student.group}</span></article>)}</div> : <div className="teacher-empty teacher-empty--compact"><span><Search size={22}/></span><strong>O‘quvchilar topilmadi</strong><p>Qidiruv yoki guruh filtrini o‘zgartiring.</p></div>}
       </Card>
     </div>

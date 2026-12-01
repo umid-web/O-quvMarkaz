@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { AlertTriangle, CalendarDays, CalendarCheck, Clock3, DoorOpen, Layers, MapPin } from 'lucide-react';
 import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
+import CustomSelect from '../../components/ui/CustomSelect';
 import { useToast } from '../../components/ui/useToast';
 import { formatNumber } from '../../utils/format';
 import { useTeachers } from '../teachers/teachersStore';
@@ -134,8 +135,26 @@ const Schedule = () => {
         <Card className="schedule-calendar-card" title="Haftalik darslar" subtitle={`${activeGroups.length} ta faol guruh · sana va vaqt bo‘yicha`}>
           <div className="schedule-toolbar">
             <div className="schedule-week-nav"><button type="button" className="btn btn--secondary btn--sm" aria-label="Oldingi hafta" onClick={() => setWeekOffset((n) => n - 1)}>‹</button><strong>{weekDates[0].toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short' })} — {weekDates.at(-1).toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short', year: 'numeric' })}</strong><button type="button" className="btn btn--secondary btn--sm" aria-label="Keyingi hafta" onClick={() => setWeekOffset((n) => n + 1)}>›</button><button type="button" className="btn btn--secondary btn--sm" onClick={() => setWeekOffset(0)}>Joriy hafta</button></div>
-            <select className="input schedule-filter" aria-label="Guruh bo‘yicha jadval" value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}><option value="all">Barcha guruhlar</option>{activeGroups.map((g) => <option key={g.code} value={g.code}>{g.code}</option>)}</select>
-            <select className="input schedule-filter" aria-label="Xona bo‘yicha jadval" value={roomFilter} onChange={(e) => setRoomFilter(e.target.value)}><option value="all">Barcha xonalar</option>{rooms.map((r) => <option key={r} value={r}>{r}</option>)}</select>
+            <CustomSelect
+              className="schedule-filter"
+              aria-label="Guruh bo‘yicha jadval"
+              value={groupFilter}
+              onChange={(val) => setGroupFilter(val)}
+              options={[
+                { value: 'all', label: 'Barcha guruhlar' },
+                ...activeGroups.map((g) => ({ value: g.code, label: g.code })),
+              ]}
+            />
+            <CustomSelect
+              className="schedule-filter"
+              aria-label="Xona bo‘yicha jadval"
+              value={roomFilter}
+              onChange={(val) => setRoomFilter(val)}
+              options={[
+                { value: 'all', label: 'Barcha xonalar' },
+                ...rooms.map((r) => ({ value: r, label: r })),
+              ]}
+            />
             <label className="schedule-search"><CalendarDays size={16}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Guruh, kurs, xona yoki ustozni qidirish"/></label>
             <div className="schedule-day-pick" aria-label="Ko‘rilayotgan hafta kuni">{SCHEDULE_DAYS.map((weekday) => <button key={weekday.value} type="button" className={day === weekday.value ? 'is-active' : ''} onClick={() => { setDay(weekday.value); setSelectedDay(weekday.value); }}>{weekday.short}</button>)}</div>
           </div>

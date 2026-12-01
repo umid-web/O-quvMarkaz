@@ -5,7 +5,7 @@ import { ArrowRight, CalendarDays, Check, CheckCircle2, Clock3, CreditCard, Sear
 import { useStudents } from '../admin/pages/students/useStudents'
 import { getPaymentStatus, PAYMENT_STATUSES, STATUSES } from '../admin/pages/students/studentsData'
 import { usePayments, METHODS, isoDate } from '../admin/pages/finance/financeStore'
-import { loadGroups } from '../admin/pages/groups/groupsStore'
+import { useGroups } from '../admin/pages/groups/groupsStore'
 import { useToast } from '../admin/components/ui/useToast'
 import { loadRoles } from '../admin/pages/users-roles/usersStore'
 import Card from '../admin/components/Card'
@@ -51,7 +51,7 @@ export default function Reception() {
   const todayRevenue = todayPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
   const outstanding = debtors.reduce((sum, student) => sum + Number(student.debt || 0), 0)
   const weekday = now.getDay()
-  const allGroups = useMemo(() => loadGroups(), [])
+  const { groups: allGroups } = useGroups()
   const scheduleToday = allGroups.filter((group) => group.status === 'active' && group.days?.includes(weekday)).sort((a, b) => a.start.localeCompare(b.start))
   const knownRooms = [...new Set(allGroups.map((group) => group.room).filter(Boolean))]
   const occupiedRooms = new Set(scheduleToday.map((group) => group.room))

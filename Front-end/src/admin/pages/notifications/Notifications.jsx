@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
+import CustomSelect from '../../components/ui/CustomSelect';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/useToast';
 import { CATEGORY_OPTIONS, PRIORITIES, PRIORITY_OPTIONS, categoryOf } from '../../activity/meta';
@@ -220,14 +221,24 @@ const Notifications = () => {
                 onChange={(e) => changeQuery(e.target.value)}
               />
             </div>
-            <select className="input" aria-label="Toifa" value={category} onChange={(e) => changeCategory(e.target.value)}>
-              <option value="all">Barcha toifalar</option>
-              {CATEGORY_OPTIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-            </select>
-            <select className="input" aria-label="Muhimlik" value={priority} onChange={(e) => changePriority(e.target.value)}>
-              <option value="all">Barcha darajalar</option>
-              {PRIORITY_OPTIONS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </select>
+            <CustomSelect
+              aria-label="Toifa"
+              value={category}
+              onChange={(val) => changeCategory(val)}
+              options={[
+                { value: 'all', label: 'Barcha toifalar' },
+                ...CATEGORY_OPTIONS,
+              ]}
+            />
+            <CustomSelect
+              aria-label="Muhimlik"
+              value={priority}
+              onChange={(val) => changePriority(val)}
+              options={[
+                { value: 'all', label: 'Barcha darajalar' },
+                ...PRIORITY_OPTIONS,
+              ]}
+            />
             {hasFilters && (
               <button type="button" className="btn btn--ghost" onClick={clearFilters}>
                 <X size={15} /> Tozalash

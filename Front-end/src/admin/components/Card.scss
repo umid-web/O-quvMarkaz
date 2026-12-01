@@ -9,11 +9,30 @@
 
   &__header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: $spacing-sm;
     padding: 1.1rem 1.25rem 0;
+  }
+
+  &__actions {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+
+    .btn,
+    .input,
+    select,
+    .custom-select-wrap,
+    .custom-select-trigger {
+      height: 36px;
+      min-height: 36px;
+      max-height: 36px;
+      box-sizing: border-box;
+      font-size: 0.84rem;
+    }
   }
 
   &__title {

@@ -29,6 +29,7 @@ import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
 import Avatar from '../../components/ui/Avatar';
 import RowMenu from '../../components/ui/RowMenu';
+import CustomSelect from '../../components/ui/CustomSelect';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/useToast';
 import { downloadPdf } from '../../utils/pdf';
@@ -301,14 +302,24 @@ const SupportTeachers = () => {
                 onChange={(e) => changeQuery(e.target.value)}
               />
             </div>
-            <select className="input" aria-label="Roli" value={filters.role} onChange={(e) => changeFilter('role', e.target.value)}>
-              <option value="all">Barcha rollar</option>
-              {SUPPORT_ROLE_OPTIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-            </select>
-            <select className="input" aria-label="Fan" value={filters.subject} onChange={(e) => changeFilter('subject', e.target.value)}>
-              <option value="all">Barcha fanlar</option>
-              {courseNames.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            <CustomSelect
+              aria-label="Roli"
+              value={filters.role}
+              onChange={(val) => changeFilter('role', val)}
+              options={[
+                { value: 'all', label: 'Barcha rollar' },
+                ...SUPPORT_ROLE_OPTIONS,
+              ]}
+            />
+            <CustomSelect
+              aria-label="Fan"
+              value={filters.subject}
+              onChange={(val) => changeFilter('subject', val)}
+              options={[
+                { value: 'all', label: 'Barcha fanlar' },
+                ...courseNames.map((s) => ({ value: s, label: s })),
+              ]}
+            />
             {hasFilters && (
               <button type="button" className="btn btn--ghost" onClick={clearFilters}>
                 <X size={15} /> Tozalash

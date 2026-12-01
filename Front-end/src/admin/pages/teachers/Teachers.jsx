@@ -29,6 +29,7 @@ import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
 import Avatar from '../../components/ui/Avatar';
 import RowMenu from '../../components/ui/RowMenu';
+import CustomSelect from '../../components/ui/CustomSelect';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/useToast';
 import { downloadPdf } from '../../utils/pdf';
@@ -299,15 +300,25 @@ const Teachers = () => {
                 onChange={(e) => changeQuery(e.target.value)}
               />
             </div>
-            <select className="input" aria-label="Fan" value={filters.subject} onChange={(e) => changeFilter('subject', e.target.value)}>
-              <option value="all">Barcha fanlar</option>
-              {courseNames.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <select className="input" aria-label="Guruh biriktirilganligi" value={filters.groups} onChange={(e) => changeFilter('groups', e.target.value)}>
-              <option value="all">Barcha ustozlar</option>
-              <option value="with">Guruhi borlar</option>
-              <option value="without">Guruhsizlar</option>
-            </select>
+            <CustomSelect
+              aria-label="Fan"
+              value={filters.subject}
+              onChange={(val) => changeFilter('subject', val)}
+              options={[
+                { value: 'all', label: 'Barcha fanlar' },
+                ...courseNames.map((s) => ({ value: s, label: s })),
+              ]}
+            />
+            <CustomSelect
+              aria-label="Guruh biriktirilganligi"
+              value={filters.groups}
+              onChange={(val) => changeFilter('groups', val)}
+              options={[
+                { value: 'all', label: 'Barcha ustozlar' },
+                { value: 'with', label: 'Guruhi borlar' },
+                { value: 'without', label: 'Guruhsizlar' },
+              ]}
+            />
             {hasFilters && (
               <button type="button" className="btn btn--ghost" onClick={clearFilters}>
                 <X size={15} /> Tozalash

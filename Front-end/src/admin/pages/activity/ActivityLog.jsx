@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
+import CustomSelect from '../../components/ui/CustomSelect';
 import Avatar from '../../components/ui/Avatar';
 import Modal from '../../components/ui/Modal';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -221,17 +222,30 @@ const ActivityLog = () => {
                 onChange={(e) => change(setQuery)(e.target.value)}
               />
             </div>
-            <select className="input" aria-label="Bo‘lim" value={moduleKey} onChange={(e) => change(setModuleKey)(e.target.value)}>
-              <option value="all">Barcha bo‘limlar</option>
-              {MODULE_OPTIONS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-            </select>
-            <select className="input" aria-label="Amal turi" value={action} onChange={(e) => change(setAction)(e.target.value)}>
-              <option value="all">Barcha amallar</option>
-              {ACTION_OPTIONS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
-            </select>
-            <select className="input" aria-label="Davr" value={period} onChange={(e) => change(setPeriod)(e.target.value)}>
-              {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </select>
+            <CustomSelect
+              aria-label="Bo‘lim"
+              value={moduleKey}
+              onChange={(val) => change(setModuleKey)(val)}
+              options={[
+                { value: 'all', label: 'Barcha bo‘limlar' },
+                ...MODULE_OPTIONS,
+              ]}
+            />
+            <CustomSelect
+              aria-label="Amal turi"
+              value={action}
+              onChange={(val) => change(setAction)(val)}
+              options={[
+                { value: 'all', label: 'Barcha amallar' },
+                ...ACTION_OPTIONS,
+              ]}
+            />
+            <CustomSelect
+              aria-label="Davr"
+              value={period}
+              onChange={(val) => change(setPeriod)(val)}
+              options={PERIODS}
+            />
             {period === 'custom' && (
               <>
                 <input

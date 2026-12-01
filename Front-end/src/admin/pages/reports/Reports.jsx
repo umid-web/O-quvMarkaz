@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
+import CustomSelect from '../../components/ui/CustomSelect';
 import { useToast } from '../../components/ui/useToast';
 import { downloadPdf } from '../../utils/pdf';
 import { formatDate, formatMoney, formatSom } from '../../utils/format';
@@ -303,11 +304,12 @@ const Reports = () => {
 
       <div className="reports-toolbar">
         <div className="reports-period" role="group" aria-label="Davr">
-          <select className="input" value={preset} onChange={(e) => applyPreset(e.target.value)} aria-label="Davr turi">
-            {PERIODS.map((p) => (
-              <option key={p.id} value={p.id}>{p.label}</option>
-            ))}
-          </select>
+          <CustomSelect
+            aria-label="Davr turi"
+            value={preset}
+            onChange={(val) => applyPreset(val)}
+            options={PERIODS.map((p) => ({ value: p.id, label: p.label }))}
+          />
           <input type="date" className="input" value={from} max={to} onChange={(e) => setCustomFrom(e.target.value)} aria-label="Boshlanish" />
           <input type="date" className="input" value={to} min={from} onChange={(e) => setCustomTo(e.target.value)} aria-label="Tugash" />
         </div>

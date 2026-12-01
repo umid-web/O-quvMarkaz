@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import Card from '../../components/Card';
+import CustomSelect from '../../components/ui/CustomSelect';
 import Avatar from '../../components/ui/Avatar';
 import Modal from '../../components/ui/Modal';
 import RowMenu from '../../components/ui/RowMenu';
@@ -321,10 +322,15 @@ const UsersTab = ({ access }) => {
                 onChange={(e) => changeQuery(e.target.value)}
               />
             </div>
-            <select className="input" aria-label="Rol" value={filters.role} onChange={(e) => changeFilter('role', e.target.value)}>
-              <option value="all">Barcha rollar</option>
-              {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
+            <CustomSelect
+              aria-label="Rol"
+              value={filters.role}
+              onChange={(val) => changeFilter('role', val)}
+              options={[
+                { value: 'all', label: 'Barcha rollar' },
+                ...roles.map((r) => ({ value: r.id, label: r.name })),
+              ]}
+            />
             {hasFilters && (
               <button type="button" className="btn btn--ghost" onClick={clearFilters}>
                 <X size={15} /> Tozalash

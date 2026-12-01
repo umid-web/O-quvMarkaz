@@ -23,6 +23,7 @@ import {
 import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
 import RowMenu from '../../components/ui/RowMenu';
+import CustomSelect from '../../components/ui/CustomSelect';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import useReceptionPermissions from '../../../Reception/useReceptionPermissions';
 import { useToast } from '../../components/ui/useToast';
@@ -367,16 +368,26 @@ const Groups = () => {
                 onChange={(e) => changeQuery(e.target.value)}
               />
             </div>
-            <select className="input" aria-label="Kurs" value={filters.course} onChange={(e) => changeFilter('course', e.target.value)}>
-              <option value="all">Barcha kurslar</option>
-              {[...new Set(groups.map((g) => g.course))].map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-            <select className="input" aria-label="Ustozlar bo‘yicha" value={filters.team} onChange={(e) => changeFilter('team', e.target.value)}>
-              <option value="all">Barcha guruhlar</option>
-              <option value="no-main">Asosiy ustozsiz</option>
-              <option value="with-support">Qo‘shimcha ustozli</option>
-              <option value="no-support">Qo‘shimcha ustozsiz</option>
-            </select>
+            <CustomSelect
+              aria-label="Kurs"
+              value={filters.course}
+              onChange={(val) => changeFilter('course', val)}
+              options={[
+                { value: 'all', label: 'Barcha kurslar' },
+                ...[...new Set(groups.map((g) => g.course))].map((n) => ({ value: n, label: n })),
+              ]}
+            />
+            <CustomSelect
+              aria-label="Ustozlar bo‘yicha"
+              value={filters.team}
+              onChange={(val) => changeFilter('team', val)}
+              options={[
+                { value: 'all', label: 'Barcha guruhlar' },
+                { value: 'no-main', label: 'Asosiy ustozsiz' },
+                { value: 'with-support', label: 'Qo‘shimcha ustozli' },
+                { value: 'no-support', label: 'Qo‘shimcha ustozsiz' },
+              ]}
+            />
             {hasFilters && (
               <button type="button" className="btn btn--ghost" onClick={clearFilters}>
                 <X size={15} /> Tozalash

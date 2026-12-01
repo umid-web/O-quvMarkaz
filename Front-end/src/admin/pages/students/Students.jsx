@@ -23,6 +23,7 @@ import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
 import Avatar from '../../components/ui/Avatar';
 import RowMenu from '../../components/ui/RowMenu';
+import CustomSelect from '../../components/ui/CustomSelect';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/useToast';
 import { downloadPdf } from '../../utils/pdf';
@@ -336,18 +337,33 @@ const Students = () => {
                 onChange={(e) => changeQuery(e.target.value)}
               />
             </div>
-            <select className="input" aria-label="Kurs" value={filters.course} onChange={(e) => changeFilter('course', e.target.value)}>
-              <option value="all">Barcha kurslar</option>
-              {courseOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-            </select>
-            <select className="input" aria-label="Guruh" value={filters.group} onChange={(e) => changeFilter('group', e.target.value)}>
-              <option value="all">Barcha guruhlar</option>
-              {groupOptions.map((g) => <option key={g} value={g}>{g}</option>)}
-            </select>
-            <select className="input" aria-label="To‘lov holati" value={filters.payment} onChange={(e) => changeFilter('payment', e.target.value)}>
-              <option value="all">Barcha to‘lovlar</option>
-              {PAYMENT_OPTIONS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </select>
+            <CustomSelect
+              aria-label="Kurs"
+              value={filters.course}
+              onChange={(val) => changeFilter('course', val)}
+              options={[
+                { value: 'all', label: 'Barcha kurslar' },
+                ...courseOptions.map((name) => ({ value: name, label: name })),
+              ]}
+            />
+            <CustomSelect
+              aria-label="Guruh"
+              value={filters.group}
+              onChange={(val) => changeFilter('group', val)}
+              options={[
+                { value: 'all', label: 'Barcha guruhlar' },
+                ...groupOptions.map((g) => ({ value: g, label: g })),
+              ]}
+            />
+            <CustomSelect
+              aria-label="To‘lov holati"
+              value={filters.payment}
+              onChange={(val) => changeFilter('payment', val)}
+              options={[
+                { value: 'all', label: 'Barcha to‘lovlar' },
+                ...PAYMENT_OPTIONS,
+              ]}
+            />
             {hasFilters && (
               <button type="button" className="btn btn--ghost" onClick={clearFilters}>
                 <X size={15} /> Tozalash

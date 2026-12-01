@@ -11,6 +11,9 @@
     position: relative; display: flex; align-items: center; min-width: 205px;
     > svg { position: absolute; left: 14px; color: var(--text-muted); pointer-events: none; }
     .input { width: 100%; min-height: 44px; padding-left: 42px; border-radius: 10px; font-size: 13px; }
+    .custom-select-wrap { width: 100%; }
+    .custom-select-trigger { padding-left: 42px; }
+    > svg { z-index: 1; }
   }
 
   .fin-tabs { flex-shrink: 0; align-items: center; gap: 6px; padding: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow-y: hidden; }

@@ -201,7 +201,23 @@ $course-colors: primary, success, warning, danger;
   .stat-card { padding: 0.85rem 1rem; box-shadow: none; }
   .stat-card__title { font-size: 0.75rem; }
   .stat-card__value { font-size: 1.25rem; }
-  .courses-toolbar .input { height: 35px; font-size: 0.78rem; }
+  .courses-toolbar {
+    .toolbar__filters {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .input,
+    .custom-select-wrap,
+    .custom-select-trigger {
+      height: 38px;
+      min-height: 38px;
+      max-height: 38px;
+      font-size: 0.85rem;
+      border-radius: $radius-sm;
+      box-sizing: border-box;
+    }
+  }
   .status-tab { font-size: 0.76rem; padding: 0.3rem 0.65rem; }
   .course-grid { gap: 0.9rem; }
   .course-card__head > .icon-btn { width: 28px; height: 28px; border: 0; background: transparent; }

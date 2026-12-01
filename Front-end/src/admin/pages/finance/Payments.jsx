@@ -5,6 +5,7 @@ import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
 import Modal from '../../components/ui/Modal';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import CustomSelect from '../../components/ui/CustomSelect';
 import { useToast } from '../../components/ui/useToast';
 import { downloadPdf } from '../../utils/pdf';
 import { formatDate, formatSom, tashkentDate } from '../../utils/format';
@@ -129,10 +130,18 @@ const Payments = () => {
         </div>
         <div className="toolbar toolbar__filters payment-filters">
           <div className="toolbar__search"><Search size={16} className="toolbar__search-icon" aria-hidden="true" /><input className="input" placeholder="Talaba, ID yoki chek raqami…" value={f.q} onChange={(e) => set({ q: e.target.value })} /></div>
-          <select className="input" value={f.group} onChange={(e) => set({ group: e.target.value })} aria-label="Guruh"><option value="all">Barcha guruhlar</option>{groups.map((g) => <option key={g}>{g}</option>)}</select>
+          <CustomSelect
+            aria-label="Guruh"
+            value={f.group}
+            onChange={(val) => set({ group: val })}
+            options={[
+              { value: 'all', label: 'Barcha guruhlar' },
+              ...groups.map((g) => ({ value: g, label: g })),
+            ]}
+          />
           <input className="input" type="date" value={f.from} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} aria-label="Dan" />
           <input className="input" type="date" value={f.to} min={f.from || undefined} onChange={(e) => set({ to: e.target.value })} aria-label="Gacha" />
-          {(f.q || f.group !== 'all' || f.from || f.to) && <button type="button" className="btn btn--ghost btn--sm" onClick={() => set({ q: '', group: 'all', from: '', to: '' })}>Tozalash</button>}
+          {(f.q || f.group !== 'all' || f.from || f.to) && <button type="button" className="btn btn--ghost" onClick={() => set({ q: '', group: 'all', from: '', to: '' })}>Tozalash</button>}
         </div>
         <div className="table-wrap">
           <table className="data-table">

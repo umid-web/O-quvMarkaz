@@ -1,16 +1,67 @@
 @use '../../styles/variables' as *;
 
 .att-lesson-status {
-  min-height: 36px; max-width: 100%; padding: 0.45rem 0.75rem; border: 1px solid var(--border);
-  border-radius: 8px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.8rem;
-  cursor: pointer; transition: border-color 150ms;
+  height: 36px;
+  min-height: 36px;
+  max-height: 36px;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: border-color 150ms;
   &:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   &--held { border-color: var(--success); color: var(--success); }
   &--not_held { border-color: var(--danger); color: var(--danger); }
   option { background: var(--surface); color: var(--text); }
 }
 
-.att-date { align-items: center; .input { width: auto; } }
+.att-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 5px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    border-radius: 7px;
+  }
+
+  .input {
+    width: auto;
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface-2);
+    font-weight: 500;
+    font-size: 0.86rem;
+    box-sizing: border-box;
+  }
+
+  .btn {
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    padding: 0 0.95rem;
+    border-radius: 7px;
+    font-size: 0.84rem;
+    box-sizing: border-box;
+  }
+}
 .att-month-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -24,7 +75,51 @@
 }
 .att-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: $spacing-md; align-items: start; @include respond($bp-lg) { grid-template-columns: 1fr; } }
 .att-main { display: flex; flex-direction: column; gap: $spacing-md; min-width: 0; .students-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); @include respond($bp-md) { grid-template-columns: repeat(2, minmax(0, 1fr)); } } }
-.att-groups { display: flex; flex-direction: column; gap: $spacing-sm; @include respond($bp-lg) { flex-direction: row; overflow-x: auto; padding-bottom: 4px; } }
+.att-groups {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.2rem 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 2.2rem 1rem;
+    border: 1px dashed var(--border);
+    border-radius: $radius-md;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    text-align: center;
+    line-height: 1.4;
+
+    &-icon {
+      color: var(--text-muted);
+      opacity: 0.6;
+    }
+  }
+
+  @include respond($bp-lg) {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 4px;
+
+    &__header { display: none; }
+  }
+}
 .att-group {
   display: flex; flex-direction: column; gap: 0.3rem; min-width: 210px; padding: 0.65rem 0.8rem; text-align: left;
   border: 1px solid var(--border); border-radius: $radius-md; background: var(--surface); color: var(--text); cursor: pointer; transition: all $transition-base;

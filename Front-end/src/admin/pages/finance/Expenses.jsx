@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Banknote, ChevronsUpDown, Download, Pencil, Plus, Search, Trash2, TrendingUp, Wallet } from 'lucide-react';
 import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
+import CustomSelect from '../../components/ui/CustomSelect';
 import { useToast } from '../../components/ui/useToast';
 import { downloadPdf } from '../../utils/pdf';
 import { formatDate, formatMoney, formatSom } from '../../utils/format';
@@ -86,7 +87,15 @@ const Expenses = () => {
           </div>
           <div className="toolbar toolbar__filters">
             <div className="toolbar__search"><Search size={16} className="toolbar__search-icon" aria-hidden="true" /><input className="input" placeholder="Nomi yoki izoh…" value={f.q} onChange={(e) => set({ q: e.target.value })} /></div>
-            <select className="input" value={f.month} onChange={(e) => set({ month: e.target.value })} aria-label="Oy"><option value="all">Barcha oylar</option>{months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select>
+            <CustomSelect
+              aria-label="Oy"
+              value={f.month}
+              onChange={(val) => set({ month: val })}
+              options={[
+                { value: 'all', label: 'Barcha oylar' },
+                ...months.map((m) => ({ value: m.value, label: m.label })),
+              ]}
+            />
           </div>
           <div className="table-wrap">
             <table className="data-table">
