@@ -601,17 +601,18 @@ export async function handler(req, res, { sendDocument } = {}) {
     db.exec('BEGIN IMMEDIATE');
     let committed = false;
     try {
-      if (db.prepare('SELECT 1 FROM accounts WHERE username = ? COLLATE NOCASE').get(username)) throw fail(409, 'duplicate_login', 'Login already exists.');
+      const usersRow = db.prepare("SELECT version FROM app_state WHERE key = 'edu-users-v1'").get();
+      const users = readStoredData('edu-users-v1').value;
+      if (!Array.isArray(users)) throw fail(409, 'invalid_state', 'Stored users list is invalid.');
+      const existing = db.prepare('SELECT id, role_id, active FROM accounts WHERE username = ? COLLATE NOCASE').get(username);
+      if (existing && (existing.active || existing.role_id === 'owner' || users.some((user) => user.id === existing.id))) {
+        throw fail(409, 'duplicate_login', 'Bu login band.');
+      }
       const changes = {};
       roleId = resolveAccountRole(roleId, body.roleName, account, changes);
       if (roleId === 'owner') throw fail(403, 'owner_assignment_denied', 'Super admin rolini yangi hisobga bera olmaysiz.');
       const teacherId = (body.teacherId ?? '').trim().slice(0, 100);
       const teacherType = roleId === 'teacher' ? (body.teacherType || 'main') : '';
-      db.prepare('INSERT INTO accounts (id, username, password_hash, role_id, active, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(id, username, passwordHash, roleId, status === 'active' ? 1 : 0, createdAt);
-      const usersRow = db.prepare("SELECT version FROM app_state WHERE key = 'edu-users-v1'").get();
-      let users = readStoredData('edu-users-v1').value;
-      if (!Array.isArray(users)) throw fail(409, 'invalid_state', 'Stored users list is invalid.');
       const owners = db.prepare("SELECT id, username, created_at FROM accounts WHERE role_id = 'owner'").all();
       for (const owner of owners) {
         if (!users.some((user) => user.id === owner.id)) users.unshift({ id: owner.id, firstName: owner.username, lastName: 'Administrator', email: '', phone: '', login: owner.username, roleId: 'owner', status: 'active', createdAt: String(owner.created_at).slice(0, 10), lastLoginAt: '', note: 'System owner' });
@@ -619,6 +620,12 @@ export async function handler(req, res, { sendDocument } = {}) {
       if (email && users.some((user) => String(user.email ?? '').toLowerCase() === email)) throw fail(409, 'duplicate_email', 'Email address is already in use.');
       const [profile] = applyAccountFields([{ id, firstName, lastName, email, phone, login: username, roleId, teacherId: roleId === 'teacher' ? teacherId : '', teacherType, status, createdAt: createdAt.slice(0, 10), lastLoginAt: '', note: (body.note ?? '').slice(0, 1000), ...(body.monthlySalary !== undefined ? { monthlySalary: body.monthlySalary } : {}) }], [], account, changes);
       validateTeacherAccounts([profile, ...users], users);
+      if (existing) {
+        // Keep the inactive account's identity and free its login for the new account.
+        db.prepare('UPDATE accounts SET username = ? WHERE id = ?').run(`@deleted:${existing.id}`, existing.id);
+      }
+      db.prepare('INSERT INTO accounts (id, username, password_hash, role_id, active, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(id, username, passwordHash, roleId, status === 'active' ? 1 : 0, createdAt);
       users.unshift(profile);
       const version = (usersRow?.version ?? 0) + 1;
       writeStoredData('edu-users-v1', users, version, account.id, { capture: true });

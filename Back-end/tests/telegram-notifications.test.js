@@ -66,7 +66,9 @@ test('Telegram outbox, scope, retries and Tashkent scheduler', async (t) => {
 
   await t.test('ledger debt growth, threshold, overdue and alert cooldown', () => {
     reset();
-    scanDebts(new Date('2026-10-31T16:00:00Z'), config);
+    writeStoredData('edu-payments-v1', [...payments, { ...payments[0], id: 'P0', date: '2026-11-01', amount: 300000 }], 2, owner.id);
+    scanDebts(new Date('2026-11-02T16:00:00Z'), config);
+    writeStoredData('edu-payments-v1', payments, 3, owner.id);
     scanDebts(today, config);
     assert.deepEqual(events().map((event) => event.type), ['debt_warning']);
     assert.deepEqual(JSON.parse(events()[0].payload).reasons, ['threshold', 'increase', 'overdue']);
@@ -75,21 +77,55 @@ test('Telegram outbox, scope, retries and Tashkent scheduler', async (t) => {
     assert.equal(db.prepare("SELECT amount FROM telegram_debt_daily WHERE day='2026-11-28'").get().amount, 350000);
   });
 
+  await t.test('Tashkent month rollover replaces queued student warnings with one scoped PDF', async () => {
+    reset();
+    bind(teacher, '101');
+    roles(['students.view', 'debts.view']);
+    const rollover = new Date('2026-11-30T19:00:00Z');
+    const stamp = rollover.getTime();
+    const otherStudent = { ...student, id: 'S2', group: 'G2', firstName: 'Malika', lastName: 'Karimova' };
+    writeStoredData('edu-students-v1', [student, otherStudent], 2, owner.id);
+    scanDebts(new Date(stamp - 1), { ...config, alerts: false });
+    enqueue('debt_warning', { id: 'legacy-rollover', collection: 'edu-students-v1', record: 'S1',
+      payload: { reasons: ['increase'] }, now: stamp });
+    scanDebts(rollover, config);
+    scanDebts(new Date(stamp + config.debtScanMs), config);
+    assert.deepEqual(events().map(({ type }) => type), ['debt_warning', 'monthly_debt_report']);
+    assert.ok(deliveries().filter(({ event_id }) => event_id === 'legacy-rollover').every(({ reason }) => reason === 'monthly_report'));
+    const documents = [];
+    const transport = {
+      sendMessage: () => assert.fail('a rollover must not send a text warning'),
+      sendDocument: (id, file) => documents.push([id, file]),
+    };
+    assert.equal(await deliverOne(transport, rollover, config, logger), 'sent');
+    assert.equal(await deliverOne(transport, rollover, config, logger), 'skipped');
+    assert.equal(await deliverOne(transport, rollover, config, logger), null);
+    assert.equal(documents.length, 1);
+    const [[recipient, file]] = documents;
+    assert.equal(recipient, '100');
+    assert.equal(file.filename, 'qarzdorlik-2026-12.pdf');
+    assert.equal(file.mime, 'application/pdf');
+    assert.equal(file.buffer.subarray(0, 5).toString(), '%PDF-');
+    writeStoredData('edu-students-v1', [student], 3, owner.id);
+    roles(['students.view', 'salaries.view']);
+    unlinkTelegram(teacher);
+  });
+
   await t.test('a concurrent claim sends once; temporary errors retry and stop at the configured limit', async () => {
     reset();
     const now = today.getTime();
     assert.equal(enqueue('system', { id: 'event1', payload: { kind: 'business' }, now }), true);
     assert.equal(enqueue('system', { id: 'event1', payload: { kind: 'business' }, now }), false);
     let finish;
-    const pending = deliverOne(() => new Promise((resolve) => { finish = resolve; }), today, config, logger);
+    const pending = deliverOne({ sendMessage: () => new Promise((resolve) => { finish = resolve; }) }, today, config, logger);
     assert.equal(deliveries()[0].status, 'processing');
-    assert.equal(await deliverOne(() => assert.fail('duplicate'), today, config, logger), null);
+    assert.equal(await deliverOne({ sendMessage: () => assert.fail('duplicate') }, today, config, logger), null);
     finish();
     assert.equal(await pending, 'sent');
     assert.equal(deliveries()[0].status, 'sent');
 
     enqueue('system', { id: 'event2', payload: { kind: 'business' }, now });
-    const limited = async () => { throw Object.assign(new Error('hidden detail'), { status: 429, retryAfter: 10 }); };
+    const limited = { sendMessage: async () => { throw Object.assign(new Error('hidden detail'), { status: 429, retryAfter: 10 }); } };
     assert.equal(await deliverOne(limited, today, config, logger), 'pending');
     assert.equal(await deliverOne(limited, new Date(now + 2000), config, logger), null);
     assert.equal(await deliverOne(limited, new Date(now + 10100), config, logger), 'failed');
@@ -108,12 +144,13 @@ test('Telegram outbox, scope, retries and Tashkent scheduler', async (t) => {
     const now = today.getTime();
     enqueue('student_created', { id: 'student', collection: 'edu-students-v1', record: 'S1', now });
     roles(['salaries.view']);
-    assert.equal(await deliverOne(() => assert.fail('disabled alert'), today, config, logger), 'skipped');
-    assert.equal(await deliverOne(() => assert.fail('revoked permission'), today, config, logger), 'skipped');
+    const unexpected = { sendMessage: () => assert.fail('ineligible recipient') };
+    assert.equal(await deliverOne(unexpected, today, config, logger), 'skipped');
+    assert.equal(await deliverOne(unexpected, today, config, logger), 'skipped');
     enqueue('salary_changed', { id: 'salary', payload: JSON.parse(salary.payload), now });
     unlinkTelegram(owner);
     assert.equal(deliveries().find((row) => row.event_id === 'salary' && row.account_id === owner.id).reason, 'unlinked');
-    assert.equal(await deliverOne(() => assert.fail('unauthorized salary'), today, config, logger), 'skipped');
+    assert.equal(await deliverOne(unexpected, today, config, logger), 'skipped');
     bind(owner, '100');
     unlinkTelegram(teacher);
   });
@@ -147,9 +184,9 @@ test('Telegram outbox, scope, retries and Tashkent scheduler', async (t) => {
     const messages = [];
     let sent;
     const delivered = new Promise((resolve) => { sent = resolve; });
-    worker = startNotificationWorker(async (id, text) => { messages.push([id, text]); sent(); },
+    worker = startNotificationWorker({ sendMessage: async (id, text) => { messages.push([id, text]); sent(); } },
       { config: { ...config, alerts: false, daily: false }, now: () => today, logger });
-    assert.equal(startNotificationWorker(() => {}, { config }), worker);
+    assert.equal(startNotificationWorker({}, { config }), worker);
     await Promise.race([delivered, delay(1000, undefined, { ref: false }).then(() => assert.fail('worker did not start'))]);
     await worker.stop();
     worker = null;
@@ -171,21 +208,26 @@ test('Telegram outbox, scope, retries and Tashkent scheduler', async (t) => {
         await delay(60_000, undefined, { signal: options.signal, ref: false });
         return Response.json({ ok: true, result: [] });
       }
-      requests.push(JSON.parse(options.body));
+      requests.push(options.body instanceof FormData ? options.body : JSON.parse(options.body));
       if (requests.length === 2) return Response.json({ ok: true });
       throw new DOMException('test timeout', 'TimeoutError');
     } });
     try {
       enqueue('system', { id: 'transport', payload: { kind: 'connection' }, now: today.getTime() });
-      assert.equal(await deliverOne(bot.sendMessage, today, config, logger), 'failed');
+      assert.equal(await deliverOne(bot, today, config, logger), 'failed');
       assert.equal(deliveries()[0].reason, 'unknown_outcome');
-      assert.equal(await deliverOne(bot.sendMessage, new Date(today.getTime() + config.retryMs), config, logger), null);
+      assert.equal(await deliverOne(bot, new Date(today.getTime() + config.retryMs), config, logger), null);
       assert.equal(requests.length, 1);
       assert.equal(requests[0].chat_id, 100);
       assert.match(requests[0].text, /ulanishida uzilish/);
       enqueue('system', { id: 'malformed', payload: { kind: 'connection' }, now: today.getTime() });
-      assert.equal(await deliverOne(bot.sendMessage, today, config, logger), 'failed');
+      assert.equal(await deliverOne(bot, today, config, logger), 'failed');
       assert.equal(deliveries().find((row) => row.event_id === 'malformed').reason, 'unknown_outcome');
+      enqueue('monthly_debt_report', { id: 'pdf-timeout', payload: { month: '2026-11' }, now: today.getTime() });
+      assert.equal(await deliverOne(bot, today, config, logger), 'failed');
+      assert.equal(deliveries().find((row) => row.event_id === 'pdf-timeout').reason, 'unknown_outcome');
+      assert.equal(requests[2].get('chat_id'), '100');
+      assert.equal(requests[2].get('document').name, 'qarzdorlik-2026-11.pdf');
     } finally {
       await bot.stop();
     }

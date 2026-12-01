@@ -31,7 +31,7 @@ export function startTelegramBot({ config = telegramConfig(), fetchRequest = fet
       }
     } catch (error) {
       const connectionFailed = ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT'].includes(error?.cause?.code);
-      if (method === 'sendMessage' && !connectionFailed) {
+      if (['sendMessage', 'sendDocument'].includes(method) && !connectionFailed) {
         throw Object.assign(new Error('Telegram yuborish natijasi noma’lum.'), { deliveryUncertain: true });
       }
       throw error;
