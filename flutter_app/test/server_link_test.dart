@@ -99,4 +99,26 @@ void main() {
       expect(await isServerAlive(proxy.backendUrl), false);
     });
   });
+
+  test('server folder registered by start.bat wins over the built-in one', () {
+    final base = Directory.systemTemp.createTempSync('server_dir');
+    addTearDown(() => base.deleteSync(recursive: true));
+    String project(String name) {
+      File('${base.path}/$name/Back-end/index.js').createSync(recursive: true);
+      return '${base.path}/$name';
+    }
+
+    final builtIn = project('a');
+    final registered = project('b');
+    String? find(String dir) =>
+        LocalBackend.findDir(dir, localAppData: base.path);
+    expect(find(builtIn), builtIn);
+    expect(find('${base.path}/missing'), isNull);
+    final file = File('${base.path}/UmidjonOquvMarkaz/server_dir.txt')
+      ..createSync(recursive: true);
+    file.writeAsStringSync(registered);
+    expect(find(builtIn), registered);
+    file.writeAsStringSync('${base.path}/missing');
+    expect(find(builtIn), builtIn);
+  });
 }
