@@ -1,0 +1,28 @@
+# Render bepul DEMO: baza vaqtinchalik diskda, uyqu/restart/deploy paytida o‘chadi.
+# Haqiqiy talaba va to‘lov ma’lumotlarini kiritmang.
+services:
+  - type: web
+    runtime: node
+    name: educontrol-demo
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node Back-end/index.js
+    healthCheckPath: /api/health
+    # Har bir deploy bazani o‘chiradi, shuning uchun qo‘lda deploy qilinadi.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: WEB_DIR
+        value: Front-end/dist
+      - key: COOKIE_SAME_SITE
+        value: Lax
+      - key: BOOTSTRAP_ADMIN_USERNAME
+        value: admin
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      - key: TELEGRAM_BOT_ENABLED
+        value: "false"

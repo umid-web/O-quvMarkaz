@@ -15,3 +15,7 @@ CSP bir domendagi frontend/API uchun yozilgan. `index.html` ichidagi theme kodi 
 Nginx ortida ilova limitlari proxy IP bo'yicha umumiy hisoblanadi: bir nechta foydalanuvchi bitta limitni bo'lishadi. Tarmoq tuzilmasi va trafik o'lchanganidan keyin ishonchli proxy/umumiy limit omborini alohida sozlash kerak. Katta DDoS uchun upstream provayder himoyasi zarur.
 
 Rasmiy ma'lumot: https://nginx.org/en/docs/http/ngx_http_limit_req_module.html va https://nginx.org/en/docs/http/ngx_http_headers_module.html
+
+## Render bepul demo
+
+Ildizdagi `render.yaml` sayt va APIni bitta bepul servisda ochadi (`WEB_DIR`). SQLite vaqtinchalik diskda: uyqu, restart va deploy paytida maʼlumotlar yoʻqoladi. Haqiqiy maʼlumot kiritmang.

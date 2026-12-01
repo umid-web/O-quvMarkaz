@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PORT, HOST } from './config.js';
 import { fail } from './http.js';
+import { createWebApp } from './webApp.js';
 import { createApplicationServer, safeErrorDetails } from './serverLifecycle.js';
 const bootstrap = async (db) => {
   const owner = db.prepare("SELECT id FROM accounts WHERE role_id = 'owner' LIMIT 1").get();
@@ -23,6 +24,7 @@ const bootstrap = async (db) => {
   console.log('Created the initial administrator account.');
 };
 
+const webApp = process.env.WEB_DIR ? createWebApp(process.env.WEB_DIR) : null;
 let db;
 let routeHandler;
 let finishing;
@@ -31,6 +33,7 @@ let notificationWorker;
 let recordSystemEvent;
 const application = createApplicationServer({
   handler: (req, res) => {
+    if (webApp?.(req, res)) return undefined;
     if (!routeHandler) throw fail(503, 'server_starting', 'Server ishga tushmoqda.');
     return routeHandler(req, res, { sendDocument: telegramBot?.sendDocument });
   },
