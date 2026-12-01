@@ -50,7 +50,8 @@ class CrmShellPage extends StatefulWidget {
 
 class _CrmShellPageState extends State<CrmShellPage> {
   static const _prefBackendUrlKey = 'backend_url';
-  // Set by build-apps.ps1. Only the PC that has this folder runs the server;
+  // Set by build-apps.ps1 (start.bat registers a folder too).
+  // Only a PC that has such a folder runs the server;
   // every other PC and phone connects to it over the network.
   static const _serverDir = String.fromEnvironment('SERVER_DIR');
 
@@ -102,10 +103,13 @@ class _CrmShellPageState extends State<CrmShellPage> {
       return null;
     }
 
-    if (Platform.isWindows && LocalBackend.existsIn(_serverDir)) {
+    final serverDir = Platform.isWindows
+        ? LocalBackend.findDir(_serverDir)
+        : null;
+    if (serverDir != null) {
       if (!await isServerAlive(localServerUrl)) {
         _setStatus('Server ishga tushirilmoqda...');
-        final problem = await LocalBackend.start(_serverDir);
+        final problem = await LocalBackend.start(serverDir);
         if (problem != null) return problem;
       }
       await _useServer(localServerUrl);

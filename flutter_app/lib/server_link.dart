@@ -118,6 +118,23 @@ class LocalBackend {
   static bool existsIn(String dir) =>
       dir.isNotEmpty && File('$dir/Back-end/index.js').existsSync();
 
+  /// The folder registered by start.bat, else [builtIn]; null when neither exists.
+  static String? findDir(String builtIn, {String? localAppData}) {
+    final base = localAppData ?? Platform.environment['LOCALAPPDATA'] ?? '';
+    var registered = '';
+    try {
+      registered = File(
+        '$base/UmidjonOquvMarkaz/server_dir.txt',
+      ).readAsStringSync().trim();
+    } on FileSystemException {
+      // start.bat has not been run on this PC.
+    }
+    for (final dir in [registered, builtIn]) {
+      if (existsIn(dir)) return dir;
+    }
+    return null;
+  }
+
   /// Returns null on success, otherwise a message for the user.
   static Future<String?> start(String dir) async {
     if (!Directory('$dir/node_modules').existsSync()) {
