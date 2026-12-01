@@ -92,7 +92,7 @@ async function start() {
       const { startNotificationWorker } = await import('./Telegram_Bot/notifications/worker.js');
       if (!finishing) {
         telegramBot = startTelegramBot({ onDisconnect: () => recordSystemEvent('connection') });
-        if (telegramBot) notificationWorker = startNotificationWorker(telegramBot.sendMessage);
+        if (telegramBot) notificationWorker = startNotificationWorker(telegramBot);
       }
     } catch {
       console.error('Telegram botni ishga tushirib bo‘lmadi.');

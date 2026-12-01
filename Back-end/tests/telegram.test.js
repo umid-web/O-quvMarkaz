@@ -396,6 +396,24 @@ test('EduControl AI binding, authenticated HTTP routes and private Telegram poll
       assert.equal(linkedAccount('789'), null);
       assert.equal(db.prepare("SELECT COUNT(*) AS count FROM sessions WHERE account_id = 'employee-test'").get().count, 0);
       assert.ok(!JSON.parse(db.prepare("SELECT value FROM app_state WHERE key = 'edu-users-v1'").get().value).some(({ id }) => id === 'employee-test'));
+      const credentials = { username: 'employee-test', password: 'New-employee-password-123' };
+      const addBack = await fetch(`http://127.0.0.1:${port}/api/admin/accounts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: `educontrol_session=${company.token}` },
+        body: JSON.stringify({ ...credentials, firstName: 'Xodim', lastName: 'Test', roleId: 'teacher', teacherId: 'T1', teacherType: 'support' }),
+      });
+      const created = await addBack.json();
+      assert.equal(addBack.status, 201, JSON.stringify(created));
+      assert.notEqual(created.user.id, employee.account.id);
+      assert.equal(created.user.teacherId, 'T1');
+      assert.equal(created.user.teacherType, 'support');
+      const login = await fetch(`http://127.0.0.1:${port}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(credentials),
+      });
+      assert.equal(login.status, 200);
+      assert.equal((await login.json()).user.id, created.user.id);
     } finally {
       db.prepare("UPDATE accounts SET role_id = 'teacher' WHERE id = 'teacher'").run();
     }

@@ -6,6 +6,7 @@ import { notificationConfig } from '../config.js';
 import { atomic, recordSystemEvent } from './events.js';
 import { alertMessage, subscribed } from './recipients.js';
 import { scanDebts } from './debts.js';
+import { monthlyDebtReport } from './debtReport.js';
 import { scheduleDaily, summaryMessage } from './summary.js';
 
 function claim(now, config) {
@@ -42,31 +43,36 @@ function messageFor(row, now, config) {
     return summaryMessage(account, now);
   }
   if (!config.alerts && row.type !== 'system') return null;
+  if (row.type === 'monthly_debt_report') {
+    if (day.slice(0, 7) !== JSON.parse(row.payload).month || !subscribed(account, 'debts')) return null;
+    return monthlyDebtReport(account, now);
+  }
   if (row.type === 'debt_warning' && !subscribed(account, 'debts')) return null;
   const amount = row.type === 'debt_warning' ? debtRecords(account, now).find(({ student }) => String(student.id) === row.record_id)?.debt : undefined;
   return alertMessage(account, row, tashkentDate(row.created_at), amount);
 }
 
-export async function deliverOne(send, now, config, logger = console) {
+export async function deliverOne({ sendMessage, sendDocument }, now, config, logger = console) {
   const stamp = now.getTime();
   const row = claim(stamp, config);
   if (!row) return null;
-  let text;
+  let message;
   try {
-    text = messageFor(row, now, config);
+    message = messageFor(row, now, config);
   } catch {
     finish(row, 'failed', stamp, 'format_error');
     if (row.type === 'daily_summary') recordSystemEvent('summary', stamp);
     logger.error('Telegram xabarini tayyorlashda xato.');
     return 'failed';
   }
-  if (!text) {
+  if (!message) {
     finish(row, 'failed', stamp, 'not_eligible');
     return 'skipped';
   }
   const started = Date.now();
   try {
-    await send(row.telegram_id, text);
+    if (typeof message === 'string') await sendMessage(row.telegram_id, message);
+    else await sendDocument(row.telegram_id, message);
   } catch (error) {
     const uncertain = error?.deliveryUncertain;
     const transient = !uncertain && (!error?.status || error.status === 429 || error.status >= 500);
@@ -89,7 +95,7 @@ export async function deliverOne(send, now, config, logger = console) {
 }
 
 let running;
-export function startNotificationWorker(send, { config = notificationConfig(), now = () => new Date(), logger = console } = {}) {
+export function startNotificationWorker(transport, { config = notificationConfig(), now = () => new Date(), logger = console } = {}) {
   if (running) return running;
   let timer;
   let task;
@@ -115,7 +121,7 @@ export function startNotificationWorker(send, { config = notificationConfig(), n
     try {
       // Skip ineligible recipients quickly while limiting successful or retried sends to one per tick.
       for (let i = 0; i < 50 && !stopped; i += 1) {
-        if (await deliverOne(send, now(), config, logger) !== 'skipped') break;
+        if (await deliverOne(transport, now(), config, logger) !== 'skipped') break;
       }
     } catch {
       logger.error('Telegram yuborish navbatida xato.');
