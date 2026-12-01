@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 const defaultServerPort = 3001;
 const localServerUrl = 'http://127.0.0.1:$defaultServerPort';
+const remoteServerUrl = 'https://o-quvmarkaz-bfea.onrender.com';
 
 /// Turns what people type ("192.168.1.10", "host:3001/api/") into a base URL.
 /// Returns null when the text is not a usable http(s) address.
@@ -185,7 +186,7 @@ class LocalProxyServer {
   // The API closes idle sockets after 5 s; drop ours sooner so that a reused
   // connection never fails with a false "cannot connect" error.
   final HttpClient _httpClient = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 8)
+    ..connectionTimeout = const Duration(seconds: 25)
     ..idleTimeout = const Duration(seconds: 3)
     ..autoUncompress = false;
 
@@ -269,7 +270,8 @@ class LocalProxyServer {
             lower == 'host' ||
             lower == 'content-length' ||
             lower == 'origin' ||
-            lower == 'referer') {
+            lower == 'referer' ||
+            lower == 'sec-fetch-site') {
           return;
         }
         out.headers.set(name, values);

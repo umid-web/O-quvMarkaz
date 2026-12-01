@@ -95,12 +95,25 @@ class _CrmShellPageState extends State<CrmShellPage> {
   Future<String?> _connect() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = normalizeServerUrl(prefs.getString(_prefBackendUrlKey) ?? '');
-    _backendUrl = saved ?? (Platform.isWindows ? localServerUrl : '');
 
-    _setStatus('Serverga ulanilmoqda...');
-    if (_backendUrl.isNotEmpty && await isServerAlive(_backendUrl)) {
-      await _useServer(_backendUrl);
-      return null;
+    if (saved != null && saved.isNotEmpty) {
+      _backendUrl = saved;
+      _setStatus('Serverga ulanilmoqda...');
+      if (await isServerAlive(_backendUrl, timeout: const Duration(seconds: 25))) {
+        await _useServer(_backendUrl);
+        return null;
+      }
+    } else {
+      if (Platform.isWindows && await isServerAlive(localServerUrl, timeout: const Duration(seconds: 2))) {
+        await _useServer(localServerUrl);
+        return null;
+      }
+      _backendUrl = remoteServerUrl;
+      _setStatus("Bulut serverga ulanilmoqda (Render)...");
+      if (await isServerAlive(remoteServerUrl, timeout: const Duration(seconds: 45))) {
+        await _useServer(remoteServerUrl);
+        return null;
+      }
     }
 
     final serverDir = Platform.isWindows
