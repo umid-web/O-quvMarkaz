@@ -3,7 +3,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import Header from '../components/Header';
-import { navItems } from '../navigation';
+import { getNavigationSections, navItems } from '../navigation';
+import { loadRoles } from '../pages/users-roles/usersStore';
 import { useNotifications } from '../activity/notificationStore';
 import { syncSystemAlerts } from '../activity/systemAlerts';
 import './AdminLayout.scss';
@@ -17,6 +18,8 @@ const AdminLayout = () => {
   const { pathname } = useLocation();
   const { unread } = useNotifications();
   const roleId = sessionIdentity.getItem('educontrol_role');
+  const basePath = pathname.startsWith('/teacher') ? '/teacher' : '/admin';
+  const sections = getNavigationSections(loadRoles().find((role) => role.id === roleId), basePath);
   const roleName = Object.hasOwn(ROLE_NAMES, roleId) ? ROLE_NAMES[roleId] : 'Administrator';
   const username = sessionIdentity.getItem('educontrol_username') || roleName;
 
@@ -37,9 +40,9 @@ const AdminLayout = () => {
   return (
     <div className="admin-container">
       <a className="skip-link" href="#page-content">Asosiy kontentga o‘tish</a>
-      <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <Sidebar sections={sections} open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="main-content">
-        <Header onMenuClick={() => setMenuOpen(true)} userName={username} roleName={roleName} />
+        <Header sections={sections} onMenuClick={() => setMenuOpen(true)} userName={username} roleName={roleName} />
         <main id="page-content" className="page" tabIndex={-1}>
           <Suspense fallback={<AsyncState title="Sahifa yuklanmoqda" />}>
             <Outlet />

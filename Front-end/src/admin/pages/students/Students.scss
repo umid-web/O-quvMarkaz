@@ -179,6 +179,8 @@
 
 .status-tabs {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   gap: 0.25rem;
   overflow-x: auto;
   padding-bottom: 2px;
@@ -244,6 +246,8 @@
 /* ============ Jadval ============ */
 .table-wrap {
   position: relative; // sr-only elementlar scroll konteyneri ichida qolishi uchun
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
 }
 
@@ -798,6 +802,13 @@
   .billing__row { font-size: 0.78rem; }
 }
 
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  .students-card .table-wrap {
+    max-height: none;
+    overscroll-behavior-x: contain;
+  }
+}
+
 @media (max-width: 600px) {
   .students-page {
     gap: 1rem;
@@ -811,10 +822,168 @@
     .toolbar__filters .custom-select-trigger { min-width: 0; font-size: 16px; height: 38px; }
     .toolbar__search { flex-basis: 100%; }
     .status-tab { flex-shrink: 0; }
-    .table-wrap { max-height: 65dvh; }
     .data-table { min-width: 520px; }
     .bulk-bar { padding: 0.6rem 0.7rem; }
   }
   .student-form .input { height: 40px; font-size: 16px; }
   .student-form textarea.input { height: auto; }
+}
+
+.student-list .student-list__mobile-sort,
+.student-list__debt-label { display: none; }
+
+@media (max-width: 760px) {
+  .students-page .student-roster-card {
+    .toolbar__filters {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .toolbar__search, .student-roster-card__payment-filter { grid-column: 1 / -1; }
+
+    .toolbar__filters .custom-select-wrap,
+    .toolbar__filters .custom-select-trigger {
+      width: 100%;
+      min-width: 0;
+      min-height: 40px;
+      height: auto;
+      max-height: none;
+    }
+
+    .toolbar__filters .custom-select-trigger { padding-inline: 0.55rem; }
+    .custom-select-label, .custom-select-item > span { white-space: normal; overflow-wrap: anywhere; }
+    .custom-select-menu { width: 100%; max-width: 100%; }
+  }
+
+  .students-page .students-card .student-list-scroll {
+    max-height: none;
+    overflow: visible;
+    padding-bottom: 0.5rem;
+  }
+
+  .students-page .student-list {
+    display: block;
+    min-width: 0;
+
+    thead, tbody { display: block; }
+
+    thead tr {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th {
+      position: static;
+      width: auto;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    thead th:not(.data-table__check, .student-list__mobile-sort) { display: none; }
+    thead .student-list__mobile-sort { display: block; }
+
+    .student-list__sort-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+
+      .input {
+        flex: 1;
+        width: 100%;
+        min-width: 0;
+        font-size: 0.83rem;
+      }
+
+      .icon-btn { flex: 0 0 36px; width: 36px; height: 36px; }
+    }
+
+    .student-group-row { display: block; }
+
+    .student-group-row td {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.25rem 0.6rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .student-group-row strong { margin-right: 0; }
+
+    .student-list__row {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1.3fr) 40px;
+      align-items: center;
+      gap: 0.3rem 0.45rem;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+
+      &.is-selected { background: var(--primary-soft); }
+
+      > td {
+        width: auto;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        white-space: normal;
+      }
+
+      .col-lg, .col-xl, .col-sm, .student-list__debt--empty { display: none; }
+      .data-table__check { grid-area: 1 / 1; }
+      .data-table__actions { grid-area: 1 / 4; }
+      .row-menu__trigger { width: 40px; height: 40px; }
+    }
+
+    .student-list__identity { grid-area: 1 / 2 / 2 / 4; }
+
+    .student-cell {
+      width: 100%;
+      min-width: 0;
+      overflow-wrap: anywhere;
+
+      .avatar { flex-shrink: 0; }
+    }
+
+    .student-list__status { grid-area: 2 / 2; }
+
+    .student-list__payment {
+      display: flex;
+      grid-area: 2 / 3 / 3 / -1;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.35rem;
+    }
+
+    .student-payment-open { width: 36px; height: 36px; margin: 0; }
+
+    .student-list__debt {
+      grid-area: 3 / 2 / 4 / -1;
+      overflow-wrap: anywhere;
+
+      .debt { white-space: normal; }
+    }
+
+    .student-list__debt-label {
+      display: inline;
+      margin-inline-end: 0.4rem;
+      color: var(--text-muted);
+    }
+
+    .is-paying .student-list__payment {
+      grid-area: 3 / 2 / 4 / -1;
+      justify-content: flex-start;
+    }
+
+    .student-payment-form { width: 100%; min-width: 0; }
+    .student-payment-form > div { flex-wrap: wrap; }
+    .is-paying .student-list__debt { grid-row: 4; }
+  }
 }

@@ -1,13 +1,92 @@
 import { sessionIdentity } from '../../api/memoryStore.js';
-import { useEffect, useState } from 'react';
-import { Sun, Moon, Search, Menu, KeyRound, MessageCircle } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Sun, Moon, Search, Menu, KeyRound, MessageCircle, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import NotificationBell from './NotificationBell';
 import { useTheme } from '../useTheme';
 import { getCurrentChatActorKey, getUnreadChatCount } from '../pages/chat/chatStore';
 import './Header.scss';
 
-const Header = ({ onMenuClick = () => {}, userName = 'Administrator', roleName = 'Admin' }) => {
+const searchText = (value) => value.trim().toLowerCase().replace(/['’‘ʻʼ]/g, '');
+
+function NavigationSearch({ sections }) {
+  const navigate = useNavigate();
+  const input = useRef(null);
+  const trigger = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const term = searchText(query);
+  const results = term ? sections.flatMap(({ items }) => items)
+    .filter(({ label }) => searchText(label).includes(term)) : [];
+
+  const close = (restoreFocus = false) => {
+    setOpen(false);
+    setQuery('');
+    if (!restoreFocus) return;
+    if (trigger.current?.getClientRects().length) trigger.current.focus();
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
+
+  return (
+    <div className="admin-header__search" onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) close();
+    }}>
+      <button
+        ref={trigger}
+        type="button"
+        className="icon-btn admin-header__search-toggle"
+        aria-label="Bo‘limlarni qidirish"
+        aria-expanded={open}
+        onClick={() => {
+          flushSync(() => setOpen(true));
+          input.current?.focus();
+        }}
+      ><Search size={18} /></button>
+      <form
+        className={`admin-header__search-form${open ? ' is-open' : ''}`}
+        role="search"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            close(true);
+          }
+        }}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!results.length) return;
+          navigate(results[0].href);
+          close();
+        }}
+      >
+        <Search size={18} className="admin-header__search-icon" aria-hidden="true" />
+        <input
+          ref={input}
+          type="search"
+          placeholder="Bo‘limni qidiring"
+          className="search-input"
+          aria-label="Bo‘limlarni qidirish"
+          value={query}
+          onFocus={() => setOpen(true)}
+          onChange={(event) => {
+            setOpen(true);
+            setQuery(event.target.value);
+          }}
+        />
+        <button type="button" className="icon-btn admin-header__search-close" aria-label="Qidiruvni yopish" onClick={() => close(true)}><X size={18} /></button>
+        {open && term && (results.length ? (
+          <ul className="admin-header__search-results">
+            {results.map(({ href, label, icon: Icon }) => (
+              <li key={href}><Link to={href} onClick={() => close()}><Icon size={17} aria-hidden="true" />{label}</Link></li>
+            ))}
+          </ul>
+        ) : <p className="admin-header__search-results" role="status">Bo‘lim topilmadi.</p>)}
+      </form>
+    </div>
+  );
+}
+
+const Header = ({ sections, onMenuClick = () => {}, userName = 'Administrator', roleName = 'Admin' }) => {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
   const role = sessionIdentity.getItem('educontrol_role');
@@ -34,15 +113,7 @@ const Header = ({ onMenuClick = () => {}, userName = 'Administrator', roleName =
         <Menu size={20} />
       </button>
 
-      <div className="admin-header__search">
-        <Search size={18} className="admin-header__search-icon" aria-hidden="true" />
-        <input
-          type="search"
-          placeholder="Qidiruv..."
-          className="search-input"
-          aria-label="Qidiruv"
-        />
-      </div>
+      <NavigationSearch sections={sections} />
 
       <div className="admin-header__actions">
         <NotificationBell />

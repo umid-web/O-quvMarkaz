@@ -21,6 +21,8 @@
   .card__title { font-size: 0.9rem; font-weight: 600; }
   .card__subtitle { font-size: 0.75rem; margin-top: 0.2rem; }
   .card__body { padding: 0.85rem 1rem 1rem; }
+  // Recharts applies the new chart width after its resize observer runs.
+  .recharts-responsive-container { overflow-x: clip; }
   .segmented { padding: 2px; border-color: transparent; border-radius: 8px; }
   .segmented__btn { padding: 0.25rem 0.65rem; font-size: 0.73rem; }
 

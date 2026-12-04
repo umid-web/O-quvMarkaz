@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
-import 'dart:typed_data';
-
-import 'package:flutter/foundation.dart' show debugPrint;
 
 const defaultServerPort = 3001;
 const localServerUrl = 'http://127.0.0.1:$defaultServerPort';
@@ -14,19 +12,36 @@ const remoteServerUrl = 'https://o-quvmarkaz-bfea.onrender.com';
 String? normalizeServerUrl(String input) {
   var text = input.trim();
   if (text.isEmpty) return null;
-  if (!text.contains('://')) text = 'http://$text';
+  if (!text.contains('://')) {
+    text = InternetAddress.tryParse(text)?.type == InternetAddressType.IPv6
+        ? 'http://[$text]'
+        : 'http://$text';
+  }
   final uri = Uri.tryParse(text);
-  if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) return null;
+  if (uri == null ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty ||
+      RegExp(r'\s|%20', caseSensitive: false).hasMatch(uri.host)) {
+    return null;
+  }
   if (uri.scheme != 'http' && uri.scheme != 'https') return null;
   final isLocalName =
       InternetAddress.tryParse(uri.host) != null || uri.host == 'localhost';
-  final int? port;
-  if (uri.hasPort) {
-    port = uri.port;
-  } else {
-    port = uri.scheme == 'http' && isLocalName ? defaultServerPort : null;
+  final authority = text
+      .substring(text.indexOf('://') + 3)
+      .split(RegExp(r'[/#?]'))
+      .first;
+  final explicitPort = RegExp(r':([0-9]+)$').firstMatch(authority)?.group(1);
+  final int? port = explicitPort == null
+      ? (uri.scheme == 'http' && isLocalName ? defaultServerPort : null)
+      : int.tryParse(explicitPort);
+  if (explicitPort != null && (port == null || port < 1 || port > 65535)) {
+    return null;
   }
-  return Uri(scheme: uri.scheme, host: uri.host, port: port).toString();
+  final base = Uri(scheme: uri.scheme, host: uri.host, port: port).toString();
+  // Uri omits the default HTTP port. Keep it for local addresses so saving
+  // and reading an explicit :80 does not convert it to the app's port.
+  return uri.scheme == 'http' && isLocalName && port == 80 ? '$base:80' : base;
 }
 
 /// True only when an EduControl API answers at [baseUrl].
@@ -37,9 +52,10 @@ Future<bool> isServerAlive(
   final client = HttpClient()..connectionTimeout = timeout;
   Future<bool> check() async {
     final req = await client.getUrl(Uri.parse('$baseUrl/api/health'));
+    req.followRedirects = false;
     final res = await req.close();
-    final body = await utf8.decodeStream(res);
     if (res.statusCode != 200) return false;
+    final body = await utf8.decodeStream(res);
     final data = jsonDecode(body);
     return data is Map && data['status'] == 'ok' && data['time'] is String;
   }
@@ -97,7 +113,7 @@ Future<String?> discoverServer({int port = defaultServerPort}) async {
   // A slow phone can miss the quick pass, so look again more patiently.
   final queue = hosts.toList();
   // Printed so that a failed search can be explained from the device log.
-  debugPrint('discovery: ${queue.length} hosts');
+  developer.log('${queue.length} hosts', name: 'server_discovery');
   for (final (size, ms) in const [(64, 1200), (32, 3000)]) {
     for (var i = 0; i < queue.length; i += size) {
       final batch = queue
@@ -109,7 +125,7 @@ Future<String?> discoverServer({int port = defaultServerPort}) async {
       }
     }
   }
-  debugPrint('discovery: nothing found, errors $errors');
+  developer.log('Nothing found, errors $errors', name: 'server_discovery');
   return null;
 }
 
@@ -122,33 +138,57 @@ class LocalBackend {
   /// The folder registered by start.bat, else [builtIn]; null when neither exists.
   static String? findDir(String builtIn, {String? localAppData}) {
     final base = localAppData ?? Platform.environment['LOCALAPPDATA'] ?? '';
-    var registered = '';
+    if (base.isNotEmpty) {
+      try {
+        final registered = File('$base/UmidjonOquvMarkaz/server_dir.txt')
+            .readAsStringSync()
+            .trim();
+        if (existsIn(registered)) return registered;
+      } on FileSystemException {
+        // start.bat has not been run on this PC.
+      }
+    }
+    return existsIn(builtIn) ? builtIn : null;
+  }
+
+  static String get _node {
+    final programFiles = Platform.environment['ProgramFiles'];
+    if (programFiles != null) {
+      final installed = '$programFiles\\nodejs\\node.exe';
+      if (File(installed).existsSync()) return installed;
+    }
+    return 'node';
+  }
+
+  static const _envFileArg = '--env-file-if-exists=Back-end/.env';
+
+  static Future<String> configuredUrl(String dir) async {
     try {
-      registered = File(
-        '$base/UmidjonOquvMarkaz/server_dir.txt',
-      ).readAsStringSync().trim();
-    } on FileSystemException {
-      // start.bat has not been run on this PC.
+      final result = await Process.run(_node, [
+        _envFileArg,
+        '-p',
+        'Number(process.env.API_PORT || process.env.PORT || $defaultServerPort)',
+      ], workingDirectory: dir);
+      final port = int.tryParse((result.stdout as String).trim());
+      if (result.exitCode == 0 && port != null && port > 0 && port <= 65535) {
+        return 'http://127.0.0.1:$port';
+      }
+    } on ProcessException {
+      // Start will report the missing Node executable if the API is offline.
     }
-    for (final dir in [registered, builtIn]) {
-      if (existsIn(dir)) return dir;
-    }
-    return null;
+    return localServerUrl;
   }
 
   /// Returns null on success, otherwise a message for the user.
-  static Future<String?> start(String dir) async {
+  static Future<String?> start(String dir, {required String url}) async {
     if (!Directory('$dir/node_modules').existsSync()) {
       return 'Server paketlari o\'rnatilmagan. Loyiha papkasida "npm ci" '
           'buyrug\'ini bajaring:\n$dir';
     }
-    final programFiles = Platform.environment['ProgramFiles'] ?? '';
-    final installed = '$programFiles\\nodejs\\node.exe';
-    final node = File(installed).existsSync() ? installed : 'node';
     try {
       await Process.start(
-        node,
-        ['--env-file-if-exists=Back-end/.env', 'Back-end/index.js'],
+        _node,
+        [_envFileArg, 'Back-end/index.js'],
         workingDirectory: dir,
         // Phones connect over Wi-Fi; this overrides a loopback-only .env.
         environment: {'API_HOST': '0.0.0.0'},
@@ -157,10 +197,11 @@ class LocalBackend {
     } on ProcessException {
       return "Node.js topilmadi. Node.js 24 yoki undan yangisini o'rnating.";
     }
-    for (var i = 0; i < 40; i++) {
+    final wait = Stopwatch()..start();
+    while (wait.elapsed < const Duration(seconds: 20)) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
       final alive = await isServerAlive(
-        localServerUrl,
+        url,
         timeout: const Duration(seconds: 2),
       );
       if (alive) return null;
@@ -178,8 +219,9 @@ class LocalProxyServer {
 
   // A fixed port keeps the web origin (and therefore localStorage) stable.
   static const preferredPort = 47831;
+  static const _apiTimeout = Duration(seconds: 60);
 
-  String backendUrl;
+  final String backendUrl;
   final AssetLoader loadAsset;
   HttpServer? _server;
 
@@ -208,7 +250,12 @@ class LocalProxyServer {
           await _serveAsset(request);
         }
       } catch (_) {
-        // The page went away mid-response; nothing is left to answer.
+        // Close the response even if sending it failed partway through.
+        try {
+          await request.response.close();
+        } catch (_) {
+          // The client already disconnected.
+        }
       }
     });
   }
@@ -222,6 +269,8 @@ class LocalProxyServer {
   static const _hopByHop = {
     'connection',
     'keep-alive',
+    'proxy-authenticate',
+    'proxy-authorization',
     'proxy-connection',
     'transfer-encoding',
     'upgrade',
@@ -254,18 +303,23 @@ class LocalProxyServer {
     }
 
     final HttpClientResponse upstream;
-    try {
-      final builder = BytesBuilder(copy: false);
-      await req.forEach(builder.add);
-      final body = builder.takeBytes();
+    HttpClientRequest? pending;
+    var timedOut = false;
+    Future<HttpClientResponse> forward() async {
       final query = req.uri.hasQuery ? '?${req.uri.query}' : '';
       final target = Uri.parse('$backendUrl${req.uri.path}$query');
       final out = await _httpClient.openUrl(req.method, target);
+      out.done.ignore();
+      if (timedOut) {
+        out.abort();
+        throw TimeoutException('Backend connection timed out', _apiTimeout);
+      }
+      pending = out;
       out.followRedirects = false;
       req.headers.forEach((name, values) {
         final lower = name.toLowerCase();
-        // Origin was verified above. The server only knows its own web
-        // origins, so forwarding ours would be rejected as origin_denied.
+        // The loopback origin is checked above. The backend has its own
+        // allowed browser origins.
         if (_hopByHop.contains(lower) ||
             lower == 'host' ||
             lower == 'content-length' ||
@@ -276,10 +330,25 @@ class LocalProxyServer {
         }
         out.headers.set(name, values);
       });
-      out.contentLength = body.length;
-      if (body.isNotEmpty) out.add(body);
-      upstream = await out.close();
+      if (req.contentLength >= 0) {
+        out.contentLength = req.contentLength;
+      } else if (!req.headers.chunkedTransferEncoding) {
+        out.contentLength = 0;
+      }
+      await out.addStream(req);
+      return out.close();
+    }
+
+    try {
+      upstream = await forward().timeout(
+        _apiTimeout,
+        onTimeout: () {
+          timedOut = true;
+          throw TimeoutException('Backend response timed out', _apiTimeout);
+        },
+      );
     } catch (_) {
+      pending?.abort();
       return _sendError(
         req,
         HttpStatus.badGateway,
@@ -303,9 +372,12 @@ class LocalProxyServer {
         res.headers.add(
           name,
           value
-              .replaceAll(RegExp(r';\s*Secure', caseSensitive: false), '')
               .replaceAll(
-                RegExp(r';\s*SameSite=None', caseSensitive: false),
+                RegExp(r';\s*Secure\s*(?=;|$)', caseSensitive: false),
+                '',
+              )
+              .replaceAll(
+                RegExp(r';\s*SameSite=None\s*(?=;|$)', caseSensitive: false),
                 '; SameSite=Lax',
               ),
         );
@@ -315,12 +387,24 @@ class LocalProxyServer {
   }
 
   Future<void> _serveAsset(HttpRequest req) async {
+    if (req.method != 'GET' && req.method != 'HEAD') {
+      req.response
+        ..statusCode = HttpStatus.methodNotAllowed
+        ..headers.set('allow', 'GET, HEAD');
+      await req.response.close();
+      return;
+    }
     var path = req.uri.path;
     path = path == '/' ? 'index.html' : path.substring(1);
     List<int> data;
     try {
       data = await loadAsset(path);
     } catch (_) {
+      if (path.startsWith('assets/') || path.split('/').last.contains('.')) {
+        req.response.statusCode = HttpStatus.notFound;
+        await req.response.close();
+        return;
+      }
       try {
         // Client-side React Router routes all render index.html.
         path = 'index.html';
@@ -335,7 +419,8 @@ class LocalProxyServer {
       ..contentType = _mimeTypeFor(path)
       // The port is stable across app updates; never show a stale page.
       ..set('cache-control', 'no-cache');
-    req.response.add(data);
+    req.response.contentLength = data.length;
+    if (req.method == 'GET') req.response.add(data);
     await req.response.close();
   }
 

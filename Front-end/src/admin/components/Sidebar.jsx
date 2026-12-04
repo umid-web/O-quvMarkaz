@@ -1,8 +1,6 @@
 import { sessionIdentity } from '../../api/memoryStore.js';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { GraduationCap, LogOut, X } from 'lucide-react';
-import { navSections } from '../navigation';
-import { loadRoles } from '../pages/users-roles/usersStore';
 import { useAppSettings } from '../pages/settings/useAppSettings';
 import { useNotifications } from '../activity/notificationStore';
 import { logoutFromBackend } from '../../api/backend';
@@ -10,22 +8,11 @@ import './Sidebar.scss';
 import { useToast } from './ui/useToast';
 import { hasBackendSession } from '../../api/backend';
 
-const Sidebar = ({ open = false, onClose = () => {} }) => {
+const Sidebar = ({ sections, open = false, onClose = () => {} }) => {
   const toast = useToast();
   const { settings } = useAppSettings();
   const { unread } = useNotifications();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const isTeacher = sessionIdentity.getItem('educontrol_role') === 'teacher' || pathname.startsWith('/teacher');
-  const basePath = isTeacher ? '/teacher' : '/admin';
-  const role = loadRoles().find((item) => item.id === sessionIdentity.getItem('educontrol_role'));
-  const sections = navSections.map((section) => ({
-    ...section,
-    items: section.items.filter(({ path }) => {
-      const module = path || 'dashboard';
-      return module === 'settings' || role?.permissions?.includes(`${module}.view`);
-    }),
-  })).filter((section) => section.items.length);
   const orgName = settings?.org?.name?.trim() || 'EduControl Pro';
   const logo = settings?.org?.logo;
   const logout = async () => {
@@ -62,10 +49,10 @@ const Sidebar = ({ open = false, onClose = () => {} }) => {
         {sections.map((section) => (
           <div className="menu-group" key={section.title}>
             <div className="menu-group__title">{section.title}</div>
-            {section.items.map(({ path, label, icon: Icon }) => (
+            {section.items.map(({ path, href, label, icon: Icon }) => (
               <NavLink
                 key={path || 'dashboard'}
-                to={`${basePath}${path ? `/${path === 'activity' ? 'activity-log' : path}` : ''}`}
+                to={href}
                 end={path === ''}
                 onClick={onClose}
                 className={({ isActive }) => (isActive ? 'menu-item active' : 'menu-item')}

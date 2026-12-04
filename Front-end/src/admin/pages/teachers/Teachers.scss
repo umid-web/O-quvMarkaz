@@ -151,3 +151,129 @@
 .reception-view .data-table__check,
 .reception-view .bulk-bar,
 .reception-view .page-head__actions .btn--primary { display: none !important; }
+
+.teacher-list .teacher-list__mobile-sort,
+.teacher-list__students-label { display: none; }
+
+@media (max-width: 760px) {
+  .teachers-page .teacher-roster {
+    .status-tabs { flex-wrap: wrap; overflow: visible; }
+
+    .toolbar__filters {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .toolbar__search { grid-column: 1 / -1; }
+
+    .toolbar__filters .custom-select-wrap,
+    .toolbar__filters .custom-select-trigger {
+      width: 100%;
+      min-width: 0;
+      min-height: 40px;
+      height: auto;
+      max-height: none;
+    }
+
+    .toolbar__filters .custom-select-trigger { padding-inline: 0.55rem; }
+    .custom-select-label, .custom-select-item > span { white-space: normal; overflow-wrap: anywhere; }
+    .custom-select-menu { width: 100%; max-width: 100%; }
+
+    .teacher-list-scroll {
+      max-height: none;
+      overflow: visible;
+      padding-bottom: 0.5rem;
+    }
+  }
+
+  .teachers-page .teacher-list {
+    display: block;
+    min-width: 0;
+
+    thead, tbody { display: block; }
+
+    thead tr {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th {
+      position: static;
+      width: auto;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    thead th:not(.data-table__check, .teacher-list__mobile-sort) { display: none; }
+    thead .teacher-list__mobile-sort { display: block; }
+
+    .teacher-list__sort-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+
+      .input { flex: 1; width: 100%; min-width: 0; font-size: 0.83rem; }
+      .icon-btn { flex: 0 0 36px; width: 36px; height: 36px; }
+    }
+
+    .teacher-list__row {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 40px;
+      grid-template-areas: 'select identity identity actions' '. status students students';
+      align-items: center;
+      gap: 0.35rem 0.45rem;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+
+      &.is-selected { background: var(--primary-soft); }
+
+      > td {
+        width: auto;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      .col-lg, .col-md, .col-sm, .col-xl { display: none; }
+      .data-table__check { grid-area: select; }
+      .data-table__actions { grid-area: actions; }
+      .row-menu__trigger { width: 40px; height: 40px; }
+    }
+
+    .teacher-list__row--support {
+      grid-template-areas: 'select identity identity actions' '. status students students' '. role role role';
+    }
+
+    .teacher-list__identity { grid-area: identity; }
+    .teacher-list__status { grid-area: status; }
+    .teacher-list__students { grid-area: students; font-variant-numeric: tabular-nums; }
+    .teacher-list__students-label { display: inline; color: var(--text-muted); }
+    .teacher-list__role { grid-area: role; }
+
+    .student-cell { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+    .student-cell .avatar { flex-shrink: 0; }
+    .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  }
+
+  .reception-view .teacher-list {
+    thead tr { grid-template-columns: minmax(0, 1fr); }
+
+    .teacher-list__row {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+      grid-template-areas: 'identity identity actions' 'status students students';
+    }
+
+    .teacher-list__row--support {
+      grid-template-areas: 'identity identity actions' 'status students students' 'role role role';
+    }
+  }
+}

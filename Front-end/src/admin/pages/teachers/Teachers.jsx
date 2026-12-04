@@ -6,9 +6,6 @@ import { useCollectionState } from '../../../api/memoryStore.js';
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
-  ArrowDown,
-  ArrowUp,
-  ChevronsUpDown,
   Download,
   Eye,
   Plane,
@@ -29,6 +26,7 @@ import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
 import Avatar from '../../components/ui/Avatar';
 import RowMenu from '../../components/ui/RowMenu';
+import TeacherListHead from './TeacherListHead';
 import CustomSelect from '../../components/ui/CustomSelect';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/useToast';
@@ -270,7 +268,7 @@ const Teachers = () => {
         {!receptionView && canSeeEmployeeSalary('all') && <StatCard title="Oylik ish haqi fondi" value={formatMoney(summary.salaryFund)} icon={Wallet} tone="danger" />}
       </section>
 
-      <Card className="students-card">
+      <Card className="students-card teacher-roster">
         <div className="toolbar">
           <div className="status-tabs" role="tablist" aria-label="Holat bo‘yicha">
             {[{ value: 'all', label: 'Barchasi' }, ...TEACHER_STATUS_OPTIONS].map((o) => (
@@ -368,50 +366,17 @@ const Teachers = () => {
             )}
           </div>
         ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th className="data-table__check">
-                    <input
-                      ref={headCheckbox}
-                      type="checkbox"
-                      checked={pageSelected}
-                      onChange={togglePage}
-                      aria-label="Sahifadagi barcha ustozlarni tanlash"
-                    />
-                  </th>
-                  {COLUMNS.map((c) => {
-                    const active = sort.key === c.key;
-                    const SortIcon = !active ? ChevronsUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
-                    return (
-                      <th
-                        key={c.key}
-                        className={`${c.className ?? ''} ${c.align === 'right' ? 'is-right' : ''}`.trim()}
-                        aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                      >
-                        {c.sortable ? (
-                          <button type="button" className={active ? 'sort-btn is-active' : 'sort-btn'} onClick={() => toggleSort(c.key)}>
-                            {c.label}
-                            <SortIcon size={13} />
-                          </button>
-                        ) : (
-                          c.label
-                        )}
-                      </th>
-                    );
-                  })}
-                  <th className="data-table__actions"><span className="sr-only">Amallar</span></th>
-                </tr>
-              </thead>
-              <tbody>
+          <div className="table-wrap teacher-list-scroll">
+            <table role="table" aria-label="Ustozlar ro‘yxati" className="data-table teacher-list">
+              <TeacherListHead columns={COLUMNS} sort={sort} onSort={toggleSort} headCheckbox={headCheckbox} pageSelected={pageSelected} togglePage={togglePage} />
+              <tbody role="rowgroup">
                 {rows.map((t) => {
                   const status = TEACHER_STATUSES[t.status];
                   const st = statsById.get(t.id);
                   const isSelected = selected.has(t.id);
                   return (
-                    <tr key={t.id} className={isSelected ? 'is-selected' : undefined}>
-                      <td className="data-table__check">
+                    <tr role="row" key={t.id} className={`teacher-list__row${isSelected ? ' is-selected' : ''}`}>
+                      <td role="cell" className="data-table__check">
                         <input
                           type="checkbox"
                           checked={isSelected}
@@ -419,7 +384,7 @@ const Teachers = () => {
                           aria-label={`${teacherName(t)} ni tanlash`}
                         />
                       </td>
-                      <td>
+                      <td role="cell" className="teacher-list__identity">
                         <button type="button" className="student-cell" onClick={() => setViewId(t.id)}>
                           <Avatar firstName={t.firstName} lastName={t.lastName} />
                           <span className="student-cell__text">
@@ -439,12 +404,12 @@ const Teachers = () => {
                           <span className="data-table__muted">—</span>
                         )}
                       </td>
-                      <td className="is-right">{formatNumber(st.studentCount)}</td>
-                      <td><span className={`badge badge--dot badge--${status.tone}`}>{status.label}</span></td>
+                      <td role="cell" className="is-right teacher-list__students">{formatNumber(st.studentCount)}<span className="teacher-list__students-label"> ta talaba</span></td>
+                      <td role="cell" className="teacher-list__status"><span className={`badge badge--dot badge--${status.tone}`}>{status.label}</span></td>
                       <td className="col-xl is-right data-table__muted">
                         {t.status === 'left' || !canSeeEmployeeSalary('main', t.id) ? '—' : formatSom(st.salary)}
                       </td>
-                      <td className="data-table__actions">
+                      <td role="cell" className="data-table__actions">
                         <RowMenu items={menuItems(t)} label={`${teacherName(t)} uchun amallar`} />
                       </td>
                     </tr>

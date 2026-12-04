@@ -71,7 +71,8 @@ export const ThemeProvider = ({ children }) => {
     root.style.colorScheme = theme;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#11161f' : '#e5e9ef');
+      ?.setAttribute('content', theme === 'dark' ? '#11161f' : '#d5dce2');
+    window.notifyEduControlTheme?.(theme);
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {

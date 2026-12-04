@@ -60,7 +60,6 @@ const Dashboard = () => {
   const handleRefresh = async () => {
     try {
       await refreshBackendState();
-      window.location.reload();
     } catch (error) {
       window.dispatchEvent(new CustomEvent('educontrol:sync-error', { detail: error.message }));
     }
@@ -153,7 +152,7 @@ const Dashboard = () => {
           </Card>
           <Card
             title="So‘nggi faoliyatlar"
-            actions={<Link to="/admin/activity" className="btn btn--ghost btn--sm">Barchasi</Link>}
+            actions={<Link to="/admin/activity-log" className="btn btn--ghost btn--sm">Barchasi</Link>}
           >
             <RecentActivities activities={recent} />
           </Card>

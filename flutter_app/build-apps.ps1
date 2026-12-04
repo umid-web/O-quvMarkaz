@@ -1,29 +1,49 @@
 # Builds the web app, APK and Windows installer.
 # Run on the server laptop: powershell -ExecutionPolicy Bypass -File flutter_app\build-apps.ps1
+param(
+    [switch]$AssetsOnly,
+    [string]$OutputDirectory
+)
+
 $ErrorActionPreference = 'Stop'
 $app = $PSScriptRoot
 $root = Split-Path $app -Parent
-$out = Join-Path (Split-Path $root -Parent) 'umidjon oquv markaz'
-$iscc = Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'
+$out = if ($OutputDirectory) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory) } else {
+    Join-Path (Split-Path $root -Parent) 'umidjon oquv markaz'
+}
+$web = Join-Path $app 'assets\web'
 
 function Assert-Ok($step) { if ($LASTEXITCODE -ne 0) { throw "$step failed ($LASTEXITCODE)" } }
 
+$previousApiBase = $env:VITE_API_BASE_URL
 Push-Location $root
 try {
-    & npm.cmd run build; Assert-Ok 'Web build'
-} finally { Pop-Location }
+    $env:VITE_API_BASE_URL = '/api'
+    & npm.cmd run build -- --outDir $web --emptyOutDir
+    Assert-Ok 'Web asset build'
+} finally {
+    $env:VITE_API_BASE_URL = $previousApiBase
+    Pop-Location
+}
+if ($AssetsOnly) { return }
 
-# Old hashed files must not stay in the bundle.
-$web = Join-Path $app 'assets\web'
-New-Item -ItemType Directory -Force $web | Out-Null
-Remove-Item "$web\*" -Recurse -Force -Confirm:$false
-Copy-Item "$root\Front-end\dist\*" $web -Recurse
+$flutter = Get-Command flutter.bat -CommandType Application -ErrorAction SilentlyContinue
+if (!$flutter) { throw 'Flutter SDK topilmadi. Flutter bin papkasini PATH ga kiriting.' }
+$iscc = (Get-Command ISCC.exe -CommandType Application -ErrorAction SilentlyContinue).Source
+if (!$iscc) {
+    $candidates = @(
+        (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
+        (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe')
+    )
+    $iscc = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+}
+if (!$iscc) { throw 'Inno Setup 6 topilmadi. ISCC.exe yo''lini PATH ga kiriting.' }
 
 Push-Location $app
 try {
     # No SERVER_DIR: only a PC where start.bat was run starts the server.
-    & flutter.bat build apk --release; Assert-Ok 'APK build'
-    & flutter.bat build windows --release; Assert-Ok 'Windows build'
+    & $flutter.Source build apk --release; Assert-Ok 'APK build'
+    & $flutter.Source build windows --release; Assert-Ok 'Windows build'
 } finally { Pop-Location }
 
 # Other PCs may not have the Visual C++ runtime installed.

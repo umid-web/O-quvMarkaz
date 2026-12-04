@@ -15,6 +15,11 @@ void main() {
       normalizeServerUrl('https://edu.example.com/'),
       'https://edu.example.com',
     );
+    expect(normalizeServerUrl('localhost:80'), 'http://localhost:80');
+    expect(normalizeServerUrl('http://localhost:80/'), 'http://localhost:80');
+    expect(normalizeServerUrl('::1'), 'http://[::1]:3001');
+    expect(normalizeServerUrl('localhost:65536'), isNull);
+    expect(normalizeServerUrl('local host'), isNull);
     expect(normalizeServerUrl(''), null);
     expect(normalizeServerUrl('ftp://x'), null);
   });
@@ -22,14 +27,17 @@ void main() {
   group('proxy', () {
     late HttpServer backend;
     late LocalProxyServer proxy;
-    final client = HttpClient();
+    late HttpClient client;
     HttpHeaders? seen;
     String? seenBody;
+    Uri? seenUri;
 
     setUp(() async {
+      client = HttpClient();
       backend = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       backend.listen((req) async {
         seen = req.headers;
+        seenUri = req.uri;
         seenBody = await utf8.decodeStream(req);
         req.response.headers
           ..contentType = ContentType.json
@@ -46,13 +54,14 @@ void main() {
       await proxy.start(port: 0);
     });
     tearDown(() async {
+      client.close(force: true);
       await proxy.stop();
       await backend.close(force: true);
     });
 
     Future<HttpClientResponse> post(String origin) async {
       final req = await client.postUrl(
-        Uri.parse('${proxy.origin}/api/auth/login'),
+        Uri.parse('${proxy.origin}/api/auth/login?q=a%2Fb'),
       );
       req.headers
         ..set('origin', origin)
@@ -71,6 +80,22 @@ void main() {
       ]);
       await res.drain<void>();
     });
+
+    test(
+      'forwards a chunked request and preserves the encoded query',
+      () async {
+        final req = await client.postUrl(
+          Uri.parse('${proxy.origin}/api/storage?q=a%2Fb'),
+        );
+        req.headers.chunkedTransferEncoding = true;
+        req.write('{"key":"value"}');
+        final res = await req.close();
+        expect(res.statusCode, HttpStatus.ok);
+        expect(seenUri!.query, 'q=a%2Fb');
+        expect(seenBody, '{"key":"value"}');
+        await res.drain<void>();
+      },
+    );
 
     test('rejects other origins', () async {
       final res = await post('https://evil.example');
@@ -91,6 +116,23 @@ void main() {
         Uri.parse('${proxy.origin}/students'),
       )).close();
       expect(await utf8.decodeStream(res), '<html>');
+    });
+
+    test('returns 404 for a missing static asset', () async {
+      final res = await (await client.getUrl(
+        Uri.parse('${proxy.origin}/assets/missing.js'),
+      )).close();
+      expect(res.statusCode, HttpStatus.notFound);
+      await res.drain<void>();
+    });
+
+    test('serves only headers for HEAD on a client route', () async {
+      final res = await (await client.headUrl(
+        Uri.parse('${proxy.origin}/students'),
+      )).close();
+      expect(res.statusCode, HttpStatus.ok);
+      expect(res.headers.contentType?.mimeType, 'text/html');
+      expect(await utf8.decodeStream(res), isEmpty);
     });
 
     test('recognises a live server', () async {

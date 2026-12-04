@@ -1,6 +1,6 @@
 @use '../../styles/variables' as *;
 
-@media screen {
+@media screen and (min-width: 761px) and (min-height: 600px) {
   .admin-container:has(.reports-page),
   .reception-shell:has(.reports-page) {
     height: 100dvh;

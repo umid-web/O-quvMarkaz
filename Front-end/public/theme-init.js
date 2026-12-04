@@ -1,9 +1,19 @@
-try {
-        // Standart mavzu — qorong‘i; foydalanuvchi tanlovi saqlanadi
-        var t = localStorage.getItem('admin-theme');
-        if (t !== 'light' && t !== 'dark') t = 'dark';
-        document.documentElement.setAttribute('data-theme', t);
-        document.documentElement.style.colorScheme = t;
-        var m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute('content', t === 'dark' ? '#0b1424' : '#f5f8fc');
-      } catch { /* Storage may be unavailable in private browsing. */ }
+(() => {
+  const notifyNativeTheme = (theme) => {
+    const message = `educontrol-theme:${theme}`;
+    if (window.EduControlTheme) window.EduControlTheme.postMessage(message);
+    else window.chrome?.webview?.postMessage(message);
+  };
+
+  let theme = 'dark';
+  try {
+    if (localStorage.getItem('admin-theme') === 'light') theme = 'light';
+  } catch { /* Storage may be unavailable in private browsing. */ }
+  const root = document.documentElement;
+  root.setAttribute('data-theme', theme);
+  root.style.colorScheme = theme;
+  document.querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', theme === 'dark' ? '#11161f' : '#d5dce2');
+  window.notifyEduControlTheme = notifyNativeTheme;
+  notifyNativeTheme(theme);
+})();

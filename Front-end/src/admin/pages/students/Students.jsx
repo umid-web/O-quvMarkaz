@@ -307,7 +307,7 @@ const Students = () => {
         <StatCard title="To‘lov kutilmoqda" value={formatNumber(stats.debtors)} icon={AlertTriangle} tone="warning" />
       </section>
 
-      <Card className="students-card">
+      <Card className="students-card student-roster-card">
         <div className="toolbar">
           <div className="status-tabs" role="tablist" aria-label="Holat bo‘yicha">
             {STATUS_TABS.map((o) => (
@@ -357,6 +357,7 @@ const Students = () => {
             />
             <CustomSelect
               aria-label="To‘lov holati"
+              className="student-roster-card__payment-filter"
               value={filters.payment}
               onChange={(val) => changeFilter('payment', val)}
               options={[
@@ -413,11 +414,11 @@ const Students = () => {
             )}
           </div>
         ) : (
-          <div className="table-wrap">
-            <table className={isArchive ? 'data-table data-table--archive' : 'data-table'}>
-              <thead>
-                <tr>
-                  <th className="data-table__check">
+          <div className="table-wrap student-list-scroll">
+            <table role="table" aria-label="Talabalar ro‘yxati" className={`data-table student-list${isArchive ? ' data-table--archive' : ''}`}>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" className="data-table__check">
                     <input
                       ref={headCheckbox}
                       type="checkbox"
@@ -447,9 +448,19 @@ const Students = () => {
                     );
                   })}
                   <th className="data-table__actions"><span className="sr-only">Amallar</span></th>
+                  <th className="student-list__mobile-sort" colSpan={COLUMNS.length + 1}>
+                    <div className="student-list__sort-controls">
+                      <select className="input" aria-label="Talabalarni saralash" value={sort.key} onChange={(event) => toggleSort(event.target.value)}>
+                        {COLUMNS.filter((column) => column.sortable).map((column) => <option key={column.key} value={column.key}>{column.key === 'enrolledAt' ? 'Qo‘shilgan sana' : column.label} bo‘yicha</option>)}
+                      </select>
+                      <button type="button" className="icon-btn" aria-label={sort.dir === 'asc' ? 'Kamayish tartibiga o‘tish' : 'O‘sish tartibiga o‘tish'} onClick={() => toggleSort(sort.key)}>
+                        {sort.dir === 'asc' ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
+                      </button>
+                    </div>
+                  </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {rows.map((s, index) => {
                   const status = STATUSES[s.status];
                   const payment = PAYMENT_STATUSES[getPaymentStatus(s)];
@@ -457,14 +468,14 @@ const Students = () => {
                   return (
                     <Fragment key={s.id}>
                     {(index === 0 || rows[index - 1].group !== s.group) && (
-                      <tr className="student-group-row">
-                        <td colSpan={COLUMNS.length + 2}>
+                      <tr role="row" className="student-group-row">
+                        <td role="cell" colSpan={COLUMNS.length + 2}>
                           <strong>{s.group}</strong><span>{s.course} · {filtered.filter((student) => student.group === s.group).length} ta talaba</span>
                         </td>
                       </tr>
                     )}
-                    <tr className={isSelected ? 'is-selected' : undefined}>
-                      <td className="data-table__check">
+                    <tr role="row" className={`student-list__row${isSelected ? ' is-selected' : ''}${paymentTarget === s.id ? ' is-paying' : ''}`}>
+                      <td role="cell" className="data-table__check">
                         <input
                           type="checkbox"
                           checked={isSelected}
@@ -472,7 +483,7 @@ const Students = () => {
                           aria-label={`${s.lastName} ${s.firstName} ni tanlash`}
                         />
                       </td>
-                      <td>
+                      <td role="cell" className="student-list__identity">
                         <button type="button" className="student-cell" onClick={() => setViewId(s.id)}>
                           <Avatar firstName={s.firstName} lastName={s.lastName} />
                           <span className="student-cell__text">
@@ -488,8 +499,8 @@ const Students = () => {
                           <span className="data-table__muted">{s.group}</span>
                         </div>
                       </td>
-                      <td><span className={`badge badge--dot badge--${status.tone}`}>{status.label}</span></td>
-                      <td className="col-md">
+                      <td role="cell" className="student-list__status"><span className={`badge badge--dot badge--${status.tone}`}>{status.label}</span></td>
+                      <td role="cell" className="col-md student-list__payment">
                         <span className={`badge badge--${payment.tone}`}>{payment.label}</span>
                         {canReceivePayment && Number(s.debt) > 0 && (paymentTarget === s.id ? (
                           <div className="student-payment-form">
@@ -500,11 +511,11 @@ const Students = () => {
                           <button type="button" className="student-payment-open" onClick={() => openPayment(s)} aria-label={`${s.lastName} ${s.firstName} uchun to‘lov kiritish`} title="To‘lov kiritish"><CreditCard size={15} /></button>
                         ))}
                       </td>
-                      <td className="is-right">
-                        {s.debt ? <span className="debt">{formatSom(s.debt)}</span> : <span className="data-table__muted">—</span>}
+                      <td role="cell" className={`is-right student-list__debt${s.debt ? '' : ' student-list__debt--empty'}`}>
+                        {s.debt ? <><span className="student-list__debt-label">Qarz</span><span className="debt">{formatSom(s.debt)}</span></> : <span className="data-table__muted">—</span>}
                       </td>
                       <td className="col-xl data-table__muted">{formatDate(s.enrolledAt)}</td>
-                      <td className="data-table__actions">
+                      <td role="cell" className="data-table__actions">
                         <RowMenu items={visibleMenuItems(s)} label={`${s.lastName} ${s.firstName} uchun amallar`} />
                       </td>
                     </tr>

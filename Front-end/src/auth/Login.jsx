@@ -6,9 +6,9 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
+  GraduationCap,
   Loader2,
   LockKeyhole,
-  ShieldCheck,
   UserRound,
 } from 'lucide-react'
 import './Login.scss'
@@ -23,7 +23,6 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [currentYear] = useState(() => new Date().getFullYear())
   const submitting = useRef(false)
 
   const handleSubmit = async (event) => {
@@ -67,30 +66,16 @@ function Login() {
 
   return (
     <main className="login-page">
-      <span
-        className="login-page__glow login-page__glow--one"
-        aria-hidden="true"
-      />
-      <span
-        className="login-page__glow login-page__glow--two"
-        aria-hidden="true"
-      />
-
       <section className="login-card" aria-labelledby="login-title">
         <header className="login-brand">
           <div className="login-brand__icon">
-            <ShieldCheck size={26} strokeWidth={2.2} />
+            <GraduationCap size={25} aria-hidden="true" />
           </div>
-
-          <div className="login-brand__text">
-            <h1>EduControl Pro</h1>
-            <p>TA’LIM BOSHQARUV TIZIMI</p>
-          </div>
+          <span>EduControl Pro</span>
         </header>
 
         <div className="login-heading">
-          <h2 id="login-title">Xush kelibsiz</h2>
-          <p>Boshqaruv paneliga kirish uchun ma’lumotlaringizni kiriting.</p>
+          <h1 id="login-title">Hisobingizga kiring</h1>
         </div>
 
         <form className="login-form" onSubmit={handleSubmit} noValidate aria-busy={loading}>
@@ -191,10 +176,6 @@ function Login() {
           </button>
         </form>
 
-        <footer className="login-footer">
-          <span className="login-footer__dot" aria-hidden="true" />
-          <p>Xavfsiz ulanish · EduControl Pro © {currentYear}</p>
-        </footer>
       </section>
     </main>
   )

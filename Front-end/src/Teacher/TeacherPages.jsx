@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Banknote, CalendarDays, CheckCircle2, Clock3, CreditCard, GraduationCap, MapPin, Search, Users } from 'lucide-react';
 import Card from '../admin/components/Card';
+import ScheduleAgenda from '../admin/components/ScheduleAgenda';
 import StatCard from '../admin/components/StatCard';
 import CustomSelect from '../admin/components/ui/CustomSelect';
 import Avatar from '../admin/components/ui/Avatar';
@@ -27,6 +28,16 @@ import './TeacherPages.scss';
 const teacherId = () => sessionIdentity.getItem('educontrol_teacher_id');
 const DAY_NAMES = { 1: 'Dushanba', 2: 'Seshanba', 3: 'Chorshanba', 4: 'Payshanba', 5: 'Juma', 6: 'Shanba', 0: 'Yakshanba' };
 const courseTone = (name = '') => ['blue', 'mint', 'amber', 'violet', 'rose'][[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 5];
+
+const renderScheduleLesson = (lesson) => (
+  <article className={`teacher-event teacher-event--${courseTone(lesson.course)}`} key={lesson.code} title={`${lesson.course} · ${lesson.code} · ${lesson.room}`}>
+    <span className="teacher-event__time">{lesson.start}–{lesson.end}</span>
+    <strong>{lesson.course}</strong>
+    <span className="teacher-event__group">{lesson.code}</span>
+    <span className="teacher-event__meta"><MapPin size={12}/>{lesson.room}</span>
+    <span className="teacher-event__teacher">{lesson.mainTeacher ? teacherName(lesson.mainTeacher) : 'Ustoz biriktirilmagan'}</span>
+  </article>
+);
 
 function TeacherPages({ view }) {
   const timestamp = useCurrentTime();
@@ -80,6 +91,7 @@ function TeacherPages({ view }) {
   const [query, setQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState('all');
   const today = calendarDate.getDay();
+  const [scheduleDay, setScheduleDay] = useState(today);
   const weekStart = new Date(calendarDate);
   weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
   weekStart.setHours(0, 0, 0, 0);
@@ -156,11 +168,13 @@ function TeacherPages({ view }) {
     <div className="teacher-page teacher-schedule">
       <header className="teacher-page__heading"><div><span className="teacher-eyebrow">MARKAZ JADVALI</span><h1>Barcha dars jadvallari</h1><p>Markazdagi barcha faol guruhlar, dars vaqtlari, xonalar va ustozlar</p></div><div className="teacher-page__date"><CalendarDays size={17}/>{dateLabel}</div></header>
       <Card className="teacher-card teacher-calendar-card" title="Haftalik darslar" subtitle={`${weekLessons.length} ta dars · hafta kunlari va boshlanish vaqti bo‘yicha`}>
-        {weekLessons.length ? <div className="teacher-calendar-scroll"><div className="teacher-calendar" style={{ '--calendar-columns': scheduleDays.length }}>
+        {weekLessons.length ? <>
+        <ScheduleAgenda dates={scheduleDays} day={scheduleDay} onDayChange={setScheduleDay} lessons={weekLessons} renderLesson={renderScheduleLesson} />
+        <div className="teacher-calendar-scroll"><div className="teacher-calendar" style={{ '--calendar-columns': scheduleDays.length }}>
           <div className="teacher-calendar__corner"><Clock3 size={15}/><span>Vaqt</span></div>
           {scheduleDays.map((date) => { const day = date.getDay(); const count = weekLessons.filter((lesson) => lesson.day === day).length; return <div key={day} className={`teacher-calendar__day${day === today ? ' is-today' : ''}`}><span>{DAY_NAMES[day]}</span><strong>{String(date.getDate()).padStart(2, '0')}.{String(date.getMonth() + 1).padStart(2, '0')}</strong><small>{count} ta dars</small></div>; })}
-          {scheduleTimes.map((time) => <div className="teacher-calendar__row" key={time}><div className="teacher-calendar__time">{time}</div>{scheduleDays.map((date) => { const lessons = weekLessons.filter((lesson) => lesson.day === date.getDay() && lesson.start === time); return <div className={`teacher-calendar__cell${date.getDay() === today ? ' is-today' : ''}`} key={`${date.getDay()}-${time}`}>{lessons.map((lesson) => <article className={`teacher-event teacher-event--${courseTone(lesson.course)}`} key={lesson.code} title={`${lesson.course} · ${lesson.code} · ${lesson.room}`}><span className="teacher-event__time">{lesson.start}–{lesson.end}</span><strong>{lesson.course}</strong><span className="teacher-event__group">{lesson.code}</span><span className="teacher-event__meta"><MapPin size={12}/>{lesson.room}</span><span className="teacher-event__teacher">{lesson.mainTeacher ? teacherName(lesson.mainTeacher) : 'Ustoz biriktirilmagan'}</span></article>)}</div>; })}</div>)}
-        </div></div> : <div className="teacher-empty teacher-empty--compact"><span><CalendarDays size={22}/></span><strong>Jadval hozircha bo‘sh</strong><p>Faol guruhlar qo‘shilgach, darslar shu yerda chiqadi.</p></div>}
+          {scheduleTimes.map((time) => <div className="teacher-calendar__row" key={time}><div className="teacher-calendar__time">{time}</div>{scheduleDays.map((date) => { const lessons = weekLessons.filter((lesson) => lesson.day === date.getDay() && lesson.start === time); return <div className={`teacher-calendar__cell${date.getDay() === today ? ' is-today' : ''}`} key={`${date.getDay()}-${time}`}>{lessons.map(renderScheduleLesson)}</div>; })}</div>)}
+        </div></div></> : <div className="teacher-empty teacher-empty--compact"><span><CalendarDays size={22}/></span><strong>Jadval hozircha bo‘sh</strong><p>Faol guruhlar qo‘shilgach, darslar shu yerda chiqadi.</p></div>}
       </Card>
     </div>
   );

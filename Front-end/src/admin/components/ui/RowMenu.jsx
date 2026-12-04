@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { MoreVertical } from 'lucide-react';
 import './RowMenu.scss';
 
-const MENU_ITEM_HEIGHT = 38;
+const VIEWPORT_MARGIN = 8;
+const MENU_GAP = 6;
 
 /**
  * Jadval qatori uchun amallar menyusi. Menyu portal orqali chiqariladi,
@@ -21,11 +22,14 @@ const RowMenu = ({ items, label = 'Amallar' }) => {
   const toggle = () => {
     if (pos) return close();
     const rect = buttonRef.current.getBoundingClientRect();
-    const height = visible.length * MENU_ITEM_HEIGHT + 16;
-    const openUp = rect.bottom + height > window.innerHeight - 8;
+    const height = visible.reduce((sum, item) => sum + 36 + (item.divider ? 11 : 0), 14);
+    const below = window.innerHeight - rect.bottom - MENU_GAP - VIEWPORT_MARGIN;
+    const above = rect.top - MENU_GAP - VIEWPORT_MARGIN;
+    const openUp = height > below && above > below;
     setPos({
-      right: Math.max(8, window.innerWidth - rect.right),
-      ...(openUp ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }),
+      right: Math.max(VIEWPORT_MARGIN, window.innerWidth - rect.right),
+      maxHeight: Math.max(0, openUp ? above : below),
+      ...(openUp ? { bottom: window.innerHeight - rect.top + MENU_GAP } : { top: rect.bottom + MENU_GAP }),
     });
     return undefined;
   };
@@ -38,19 +42,22 @@ const RowMenu = ({ items, label = 'Amallar' }) => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         close();
-        buttonRef.current?.focus();
+        buttonRef.current?.focus({ preventScroll: true });
       }
     };
-    document.addEventListener('mousedown', onDown);
+    const onScroll = (e) => {
+      if (!(e.target instanceof Node) || !menuRef.current?.contains(e.target)) close();
+    };
+    document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     window.addEventListener('resize', close);
-    window.addEventListener('scroll', close, true);
-    menuRef.current?.querySelector('button')?.focus();
+    window.addEventListener('scroll', onScroll, true);
+    menuRef.current?.querySelector('button')?.focus({ preventScroll: true });
     return () => {
-      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', close);
-      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('scroll', onScroll, true);
     };
   }, [pos, close]);
 

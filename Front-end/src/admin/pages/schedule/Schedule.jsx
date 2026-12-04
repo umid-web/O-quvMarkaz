@@ -4,14 +4,16 @@ import { Link, useLocation } from 'react-router-dom';
 import { AlertTriangle, CalendarDays, CalendarCheck, Clock3, DoorOpen, Layers, MapPin } from 'lucide-react';
 import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
+import ScheduleAgenda from '../../components/ScheduleAgenda';
 import CustomSelect from '../../components/ui/CustomSelect';
 import { useToast } from '../../components/ui/useToast';
-import { formatNumber } from '../../utils/format';
+import { formatNumber, tashkentDate } from '../../utils/format';
 import { useTeachers } from '../teachers/teachersStore';
 import { useSupportTeachers } from '../support-teachers/supportStore';
 import { useCourses } from '../courses/coursesStore';
 import { useGroups } from '../groups/groupsStore';
 import { getGroupTeam } from '../groups/groupsData';
+import { parseIso } from '../students/billing';
 import LessonEditModal from './LessonEditModal';
 import { SCHEDULE_DAYS, buildRows, findAllConflicts } from './scheduleData';
 import '../students/Students.scss';
@@ -21,10 +23,6 @@ import useReceptionPermissions from '../../../Reception/useReceptionPermissions'
 
 import { useCurrentTime } from '../../useCurrentTime';
 
-const todayDay = () => {
-  const day = new Date().getDay();
-  return day === 0 ? 1 : day;
-};
 const toMinutes = (time) => { const [hours, minutes] = time.split(':').map(Number); return hours * 60 + minutes; };
 const toTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 const TIME_OPTIONS = Array.from({ length: 25 }, (_, index) => toTime(8 * 60 + index * 30)).filter((time) => time <= '20:00');
@@ -32,20 +30,23 @@ const DAY_NAMES = Object.fromEntries(SCHEDULE_DAYS.map((day) => [day.value, day.
 
 const Schedule = () => {
   const timestamp = useCurrentTime();
-  const basePath = useLocation().pathname.startsWith('/reception') ? '/reception' : '/admin';
-  const canEdit = useReceptionPermissions()('schedule', 'edit');
+  const calendarDate = parseIso(tashkentDate(timestamp));
+  const today = calendarDate.getDay();
+  const basePath = `/${useLocation().pathname.split('/')[1]}`;
+  const can = useReceptionPermissions();
+  const canEdit = can('schedule', 'edit');
   const toast = useToast();
   const { groups, update } = useGroups();
   const { teachers } = useTeachers();
   const { supportTeachers } = useSupportTeachers();
   const { courses } = useCourses();
-  const [day, setDay] = useState(todayDay);
+  const [day, setDay] = useState(today || 1);
   const [query, setQuery] = useState('');
   const [weekOffset, setWeekOffset] = useState(0);
   const [groupFilter, setGroupFilter] = useState('all');
   const [roomFilter, setRoomFilter] = useState('all');
   const [duration, setDuration] = useState(90);
-  const [selectedDay, setSelectedDay] = useState(todayDay);
+  const [selectedDay, setSelectedDay] = useState(today || 1);
   const [selectedTime, setSelectedTime] = useState('09:00');
   const [editCode, setEditCode] = useState(null);
   const [roomNumber, setRoomNumber] = useState('');
@@ -53,9 +54,18 @@ const Schedule = () => {
 
   const activeGroups = useMemo(() => groups.filter((group) => group.status === 'active'), [groups]);
   const rooms = useMemo(() => [...new Set([...groups.map((group) => group.room), ...registeredRooms].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'uz', { numeric: true })), [groups, registeredRooms]);
-  const calendarGroups = activeGroups.filter((g) => (groupFilter === 'all' || g.code === groupFilter) && (roomFilter === 'all' || g.room === roomFilter));
-  const scheduleTimes = [...new Map(calendarGroups.map((g) => [JSON.stringify([g.start, g.end]), { start: g.start, end: g.end }])).values()].sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
   const teams = useMemo(() => new Map(groups.map((group) => [group.code, getGroupTeam(group.code, teachers, supportTeachers)])), [groups, teachers, supportTeachers]);
+  const teacherNameFor = (group) => {
+    const teacher = teams.get(group.code)?.main;
+    return teacher ? `${teacher.lastName} ${teacher.firstName}` : 'Ustoz biriktirilmagan';
+  };
+  const search = query.trim().toLocaleLowerCase('uz');
+  const calendarGroups = activeGroups.filter((group) => (groupFilter === 'all' || group.code === groupFilter)
+    && (roomFilter === 'all' || group.room === roomFilter)
+    && (!search || `${group.code} ${group.course} ${group.room} ${teacherNameFor(group)}`.toLocaleLowerCase('uz').includes(search)))
+    .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.code.localeCompare(b.code, 'uz'));
+  const scheduleTimes = [...new Map(calendarGroups.map(({ start, end }) => [JSON.stringify([start, end]), { start, end }])).values()];
+  const agendaLessons = calendarGroups.flatMap((group) => group.days.map((weekday) => ({ ...group, day: weekday })));
   const colorOf = useMemo(() => {
     const colors = new Map(courses.map((course) => [course.name, course.color]));
     return (course) => colors.get(course) || 'primary';
@@ -65,9 +75,9 @@ const Schedule = () => {
     room: buildRows('room', groups, teachers, supportTeachers),
   }), [groups, teachers, supportTeachers]);
   const conflicts = useMemo(() => findAllConflicts(rowsByMode), [rowsByMode]);
-  const todayLessons = activeGroups.filter((group) => group.days.includes(todayDay())).length;
+  const todayLessons = activeGroups.filter((group) => group.days.includes(today)).length;
   const weeklyCount = activeGroups.reduce((count, group) => count + group.days.length, 0);
-  const rangeStart = new Date(timestamp);
+  const rangeStart = new Date(calendarDate);
   rangeStart.setDate(rangeStart.getDate() - ((rangeStart.getDay() + 6) % 7));
   rangeStart.setHours(0, 0, 0, 0);
   rangeStart.setDate(rangeStart.getDate() + weekOffset * 7);
@@ -84,12 +94,21 @@ const Schedule = () => {
     return { room, lesson };
   });
   const freeRooms = availableRooms.filter((item) => !item.lesson);
-  const q = query.trim().toLocaleLowerCase('uz');
-  const getCellLessons = (weekday, time) => calendarGroups
-    .filter((group) => group.days.includes(weekday) && group.start === time.start && group.end === time.end)
-    .filter((group) => !q || `${group.code} ${group.course} ${group.room} ${teams.get(group.code)?.main?.lastName ?? ''}`.toLocaleLowerCase('uz').includes(q))
-    .sort((a, b) => a.code.localeCompare(b.code, 'uz'));
   const editGroup = groups.find((group) => group.code === editCode) ?? null;
+  const selectDay = (weekday) => {
+    setDay(weekday);
+    setSelectedDay(weekday);
+  };
+
+  const renderLesson = (group) => {
+    const teacherName = teacherNameFor(group);
+    const className = `schedule-event schedule-event--${colorOf(group.course)}`;
+    const title = `${group.course} · ${group.code} · ${group.room} · ${teacherName}`;
+    const lesson = <><span className="schedule-event__range">{group.start}–{group.end}</span><strong>{group.course}</strong><span className="schedule-event__group">{group.code}</span><span className="schedule-event__teacher">{teacherName}</span><span className="schedule-event__meta"><MapPin size={11}/>{group.room}</span></>;
+    return canEdit
+      ? <button type="button" title={title} className={className} key={group.code} onClick={() => setEditCode(group.code)}>{lesson}</button>
+      : <article title={title} className={className} key={group.code}>{lesson}</article>;
+  };
 
   const addRoom = (event) => {
     event.preventDefault();
@@ -119,7 +138,7 @@ const Schedule = () => {
     <div className="students-page teachers-page schedule-page schedule-calendar-page">
       <header className="page-head">
         <div><span className="schedule-eyebrow">HAFTALIK REJA</span><h1>Dars jadvali</h1><p>Markazdagi faol darslar va tanlangan vaqtda bo‘sh xonalar.</p></div>
-        <div className="page-head__actions"><Link to={`${basePath}/groups`} className="btn btn--secondary"><Layers size={16}/> Guruhlar</Link></div>
+        {can('groups') && <div className="page-head__actions"><Link to={`${basePath}/groups`} className="btn btn--secondary"><Layers size={16}/> Guruhlar</Link></div>}
       </header>
 
       <section className="students-stats" aria-label="Jadval ko‘rsatkichlari">
@@ -156,34 +175,28 @@ const Schedule = () => {
               ]}
             />
             <label className="schedule-search"><CalendarDays size={16}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Guruh, kurs, xona yoki ustozni qidirish"/></label>
-            <div className="schedule-day-pick" aria-label="Ko‘rilayotgan hafta kuni">{SCHEDULE_DAYS.map((weekday) => <button key={weekday.value} type="button" className={day === weekday.value ? 'is-active' : ''} onClick={() => { setDay(weekday.value); setSelectedDay(weekday.value); }}>{weekday.short}</button>)}</div>
+            <div className="schedule-day-pick" aria-label="Ko‘rilayotgan hafta kuni">{SCHEDULE_DAYS.map((weekday) => <button key={weekday.value} type="button" aria-pressed={day === weekday.value} className={day === weekday.value ? 'is-active' : ''} onClick={() => selectDay(weekday.value)}>{weekday.short}</button>)}</div>
           </div>
+          <ScheduleAgenda dates={weekDates} day={day} onDayChange={selectDay} lessons={agendaLessons} renderLesson={renderLesson} />
           <div className="schedule-calendar-scroll"><div className="schedule-calendar-grid" style={{ '--schedule-days': weekDates.length }}>
             <div className="schedule-calendar__time-head"><Clock3 size={14}/></div>
             {weekDates.map((date) => {
               const weekday = date.getDay();
               const count = calendarGroups.filter((group) => group.days.includes(weekday)).length;
-              return <div className={`schedule-calendar__day${weekday === day ? ' is-selected' : ''}${weekday === todayDay() ? ' is-today' : ''}`} key={weekday} onClick={() => { setDay(weekday); setSelectedDay(weekday); }} role="button" tabIndex={0} onKeyDown={(event) => event.key === 'Enter' && (setDay(weekday), setSelectedDay(weekday))}><span>{DAY_NAMES[weekday]}</span><strong>{String(date.getDate()).padStart(2, '0')}.{String(date.getMonth() + 1).padStart(2, '0')}</strong><small>{count} ta dars</small></div>;
+              return <button type="button" className={`schedule-calendar__day${weekday === day ? ' is-selected' : ''}${weekOffset === 0 && weekday === today ? ' is-today' : ''}`} key={weekday} aria-pressed={weekday === day} onClick={() => selectDay(weekday)}><span>{DAY_NAMES[weekday]}</span><strong>{String(date.getDate()).padStart(2, '0')}.{String(date.getMonth() + 1).padStart(2, '0')}</strong><small>{count} ta dars</small></button>;
             })}
             {scheduleTimes.map((time) => <div className="schedule-calendar__row" key={JSON.stringify(time)}>
               <div className="schedule-calendar__time"><strong>{time.start}</strong><span>– {time.end}</span></div>
               {weekDates.map((date) => {
                 const weekday = date.getDay();
-                const lessons = getCellLessons(weekday, time);
+                const lessons = calendarGroups.filter((group) => group.days.includes(weekday) && group.start === time.start && group.end === time.end);
                 return <div className={`schedule-calendar__cell${weekday === day ? ' is-selected' : ''}${lessons.length > 1 ? ' has-multiple-lessons' : ''}`} key={weekday}>
                   {lessons.length > 1 && <span className="schedule-cell-count">{lessons.length} ta dars</span>}
-                  {lessons.map((group) => {
-                    const main = teams.get(group.code)?.main;
-                    const teacherName = main ? `${main.lastName} ${main.firstName}` : 'Ustoz biriktirilmagan';
-                    const lesson = <><span className="schedule-event__range">{group.start}–{group.end}</span><strong>{group.course}</strong><span className="schedule-event__group">{group.code}</span><span className="schedule-event__teacher">{teacherName}</span><span className="schedule-event__meta"><MapPin size={11}/>{group.room}</span></>;
-                    return canEdit
-                      ? <button type="button" title={`${group.course} · ${group.code} · ${group.room} · ${teacherName}`} className={`schedule-event schedule-event--${colorOf(group.course)}`} key={group.code} onClick={() => setEditCode(group.code)}>{lesson}</button>
-                      : <article title={`${group.course} · ${group.code} · ${group.room} · ${teacherName}`} className={`schedule-event schedule-event--${colorOf(group.course)}`} key={group.code}>{lesson}</article>;
-                  })}
+                  {lessons.map(renderLesson)}
                 </div>;
               })}
             </div>)}
-            {!scheduleTimes.length && <div className="schedule-calendar__empty">Faol dars jadvali hozircha mavjud emas.</div>}
+            {!scheduleTimes.length && <div className="schedule-calendar__empty">Dars topilmadi.</div>}
           </div></div>
         </Card>
 

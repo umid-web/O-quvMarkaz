@@ -62,3 +62,15 @@ export const navSections = [
 ];
 
 export const navItems = navSections.flatMap((s) => s.items);
+
+export function getNavigationSections(role, basePath) {
+  return navSections.map((section) => ({
+    ...section,
+    items: section.items
+      .filter(({ path }) => path === 'settings' || role?.permissions?.includes(`${path || 'dashboard'}.view`))
+      .map((item) => ({
+        ...item,
+        href: item.path ? `${basePath}/${item.path === 'activity' ? 'activity-log' : item.path}` : basePath,
+      })),
+  })).filter((section) => section.items.length);
+}
