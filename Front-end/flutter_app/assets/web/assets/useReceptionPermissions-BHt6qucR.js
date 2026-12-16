@@ -1,0 +1,1 @@
+import{T as e}from"./users-CWMftcbk.js";import{l as t}from"./backend-CswCjw3d.js";import{a as n,jt as r}from"./index-Bim_x8r3.js";function i(){let{pathname:i}=r(),a=i.startsWith(`/reception`)||i.startsWith(`/teacher`),o=e.getItem(`educontrol_role`),s=new Set(n().find(e=>e.id===o)?.permissions??[]);return(e,n=`view`)=>o===`owner`||!t()&&!a||s.has(`${e}.${n}`)}export{i as t};

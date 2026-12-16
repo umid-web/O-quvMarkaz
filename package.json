@@ -9,7 +9,7 @@
     "db:backup": "node --env-file-if-exists=Back-end/.env Back-end/backup.js",
     "dev": "node Front-end/dev-server.js",
     "build": "vite build Front-end",
-    "lint": "oxlint",
+    "lint": "oxlint Back-end Front-end/src src tools",
     "preview": "vite preview Front-end",
     "api": "node --env-file-if-exists=Back-end/.env Back-end/index.js",
     "api:dev": "node --watch --env-file-if-exists=Back-end/.env Back-end/index.js",

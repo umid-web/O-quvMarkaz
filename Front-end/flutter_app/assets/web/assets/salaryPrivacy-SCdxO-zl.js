@@ -1,0 +1,1 @@
+import{T as e}from"./users-CWMftcbk.js";function t(t,n){return e.getItem(`educontrol_logged_in`)!==`true`||[`owner`,`admin`].includes(e.getItem(`educontrol_role`))?!0:t===`user`?!!n&&n===e.getItem(`educontrol_user_id`):!!n&&e.getItem(`educontrol_role`)===`teacher`&&t===(e.getItem(`educontrol_teacher_type`)||`main`)&&n===e.getItem(`educontrol_teacher_id`)}export{t};

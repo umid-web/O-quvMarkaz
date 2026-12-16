@@ -20,6 +20,7 @@ $sidebar-width: 240px;
   color: var(--sidebar-text);
   border-right: 1px solid var(--sidebar-border);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
 
   &__brand {
     display: flex;

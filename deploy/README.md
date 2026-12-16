@@ -16,6 +16,6 @@ Nginx ortida ilova limitlari proxy IP bo'yicha umumiy hisoblanadi: bir nechta fo
 
 Rasmiy ma'lumot: https://nginx.org/en/docs/http/ngx_http_limit_req_module.html va https://nginx.org/en/docs/http/ngx_http_headers_module.html
 
-## Render bepul demo
+## Render
 
-Ildizdagi `render.yaml` sayt va APIni bitta bepul servisda ochadi (`WEB_DIR`). SQLite vaqtinchalik diskda: uyqu, restart va deploy paytida maʼlumotlar yoʻqoladi. Haqiqiy maʼlumot kiritmang.
+Ildizdagi render.yaml bitta pullik web servisda sayt va APIni ochadi. SQLite /var/data/educontrol.sqlite faylida saqlanadi; persistent disk /var/data ga biriktiriladi. Bepul Render servisida persistent disk ishlamaydi.

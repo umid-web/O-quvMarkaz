@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 Back-end/data/
+Back-end/**/data/
+Back-end/**/*.sqlite*
+Back-end/**/*.db*
 backups/
 .educontrol-backup-*/
 .tmp/browser-check/

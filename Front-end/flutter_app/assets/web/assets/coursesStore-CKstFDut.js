@@ -1,0 +1,1 @@
+import{O as e,k as t}from"./teachersData-DWwUy58z.js";import{z as n}from"./index-Bim_x8r3.js";var r=`edu-courses-v1`,i=()=>e(r),a=n({module:`courses`,noun:`Kurs`,nameOf:e=>e.name}),o=()=>{let{items:e,...n}=t({storageKey:r,log:a,prefix:`C-`});return{courses:e,...n}};export{o as n,i as t};
