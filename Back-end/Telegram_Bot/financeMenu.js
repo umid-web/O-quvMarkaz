@@ -12,7 +12,7 @@ const choices = [
   ['Xarajatlar', 'expenseMenu'],
   ['Sof foyda', 'net', 'month'],
   ['Jami qarzdorlik', 'debt', 'month'],
-  ['To‘lovlar tarixi', 'history', 'month'],
+  ['To‘lovlar tarixi', 'historyMenu'],
   ['Kurslar daromadi', 'course', 'month'],
   ['Guruhlar daromadi', 'group', 'month'],
   ['Davrlarni taqqoslash', 'compare', 'month'],
@@ -34,6 +34,11 @@ export function financeMenu(account, expenses = false) {
 
 export function financeSelection(text) {
   if (text === 'Sof natija') return { action: 'net', period: 'month' };
+  if (text === 'To\u2018lovlar tarixi') return { action: 'historyMenu' };
+  const historyPeriod = {
+    'Tarix \u00b7 Bugun': 'day', 'Tarix \u00b7 Oxirgi 7 kun': 'last7', 'Tarix \u00b7 Shu oy': 'month',
+  }[text];
+  if (historyPeriod) return { action: 'history', period: historyPeriod };
   const button = [...choices, ...expenseChoices].find(([label]) => label === text);
   if (button) return { action: button[1], period: button[2] };
   const command = /^\/finance(?:@\w+)?\s+(\S+)(?:\s+(\S+))?$/.exec(text);

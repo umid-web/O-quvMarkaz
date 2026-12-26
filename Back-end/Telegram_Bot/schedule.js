@@ -9,6 +9,43 @@ const pageSize = 15;
 
 export const canViewSchedule = (account) => can(account, 'schedule', 'view');
 
+export function nextDayScheduleMessage(account, day, date) {
+  if (!canViewSchedule(account) || !['owner', 'admin', 'reception', 'teacher'].includes(account.role_id)) return null;
+  const dayIndex = days.indexOf(day);
+  if (dayIndex < 0) return null;
+  const assigned = account.role_id === 'teacher' ? teacherGroupCodes(account) : null;
+  const groups = readStoredData('edu-groups-v1').value ?? [];
+  const lessons = groups.filter((group) => group.status === 'active'
+    && Array.isArray(group.days) && group.days.includes(dayIndex)
+    && (!assigned || assigned.has(group.code))
+    && (!group.startDate || group.startDate <= date))
+    .sort((a, b) => String(a.start ?? '').localeCompare(String(b.start ?? '')) || String(a.code).localeCompare(String(b.code), 'uz'));
+  const lines = lessons.map((lesson) => {
+    const time = lesson.start && lesson.end ? `${lesson.start}–${lesson.end}` : lesson.start || 'Vaqt belgilanmagan';
+    return [time, lesson.code, lesson.course, lesson.room && `Xona ${lesson.room}`].filter(Boolean).join(' · ');
+  });
+  const title = `📅 Ertangi dars jadvali · ${day} · ${date}`;
+  if (!lines.length) return `${title}\n\nDars rejalashtirilmagan.`;
+  const chunks = [];
+  let current = title;
+  for (const line of lines) {
+    if (current.length + line.length + 1 > 3800) {
+      chunks.push(current);
+      current = `${title} (davomi)`;
+    }
+    current += `\n${line}`;
+  }
+  chunks.push(current);
+  return chunks;
+}
+
+export function tomorrowInTashkent(now) {
+  const tomorrow = new Date(`${tashkentDate(now)}T00:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const date = tomorrow.toISOString().slice(0, 10);
+  return { date, day: days[tomorrow.getUTCDay()] };
+}
+
 export function scheduleSelection(text) {
   if (text === scheduleButton || /^\/schedule(?:@\w+)?$/i.test(text)) return { page: 1 };
   const match = /^Jadval · (\p{L}+)(?: · (\d+)-sahifa)?$/u.exec(text);

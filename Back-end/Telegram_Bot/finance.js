@@ -30,6 +30,30 @@ export function periodRange(period, now = new Date()) {
   }
 }
 
+export function historyPeriodOptions(now = new Date()) {
+  const today = tashkentDate(now);
+  const monthStart = calendarDate(`${today.slice(0, 7)}-01`);
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const start = new Date(monthStart);
+    start.setUTCMonth(start.getUTCMonth() - index);
+    const from = dateString(start);
+    const to = dateString(new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)));
+    return { label: `Tarix · Oy · ${from.slice(0, 7)}`, range: { from, to } };
+  });
+  const weekStart = calendarDate(today);
+  weekStart.setUTCDate(weekStart.getUTCDate() - ((weekStart.getUTCDay() + 6) % 7));
+  const weeks = Array.from({ length: 8 }, (_, index) => {
+    const start = new Date(weekStart);
+    start.setUTCDate(start.getUTCDate() - index * 7);
+    const end = new Date(start);
+    end.setUTCDate(end.getUTCDate() + 6);
+    const from = dateString(start);
+    const to = dateString(end);
+    return { label: `Tarix · Hafta · ${from} – ${to}`, range: { from, to } };
+  });
+  return { months, weeks };
+}
+
 export function previousRange(current, period) {
   const end = shift(current.from, -1);
   if (['month', 'previousMonth', 'year'].includes(period)) {
@@ -63,9 +87,45 @@ export function sumPaymentsBy(payments, labelFor) {
   return [...totals].sort((a, b) => b[1] - a[1]);
 }
 
+function normalizeFinanceDate(value) {
+  const text = value.trim();
+  let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (match) {
+    const [, year, month, day] = match;
+    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toISOString().slice(0, 10) === text ? text : null;
+  }
+  match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text);
+  if (!match) return null;
+  const [, day, month, year] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (Number.isNaN(date.getTime())) return null;
+  const result = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  return date.toISOString().slice(0, 10) === result ? result : null;
+}
+
+export function parseFinanceDateInput(text, range = false) {
+  if (!range) {
+    const date = normalizeFinanceDate(text);
+    return date ? { from: date, to: date } : null;
+  }
+  const parts = text.trim().split(/\s+(?:-|–|—|to)\s+/i);
+  if (parts.length !== 2) return null;
+  const from = normalizeFinanceDate(parts[0]);
+  const to = normalizeFinanceDate(parts[1]);
+  return from && to && from <= to ? { from, to } : null;
+}
 export function financeData(account, action, period = 'month', now = new Date()) {
   if (!canReadFinance(account)) throw fail(403, 'forbidden', 'Moliyaviy hisobotni ko‘rish huquqi yo‘q.');
-  const range = periodRange(period, now);
+  const range = typeof period === 'object' && period !== null ? period : periodRange(period, now);
+  const fromDate = calendarDate(range.from);
+  const toDate = calendarDate(range.to);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(range.from) || !/^\d{4}-\d{2}-\d{2}$/.test(range.to)
+    || range.from > range.to || Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime())
+    || fromDate.toISOString().slice(0, 10) !== range.from || toDate.toISOString().slice(0, 10) !== range.to) {
+    throw fail(400, 'invalid_period', 'Sana yoki sanalar oraligвЂi yaroqsiz.');
+  }
   const report = (interval, includeDebt = false) => buildFinanceReport(account, interval, { now, includeDebt }).finance;
   if (action === 'debt') {
     const totals = debtRecords(account, now).reduce((total, row) => ({
@@ -81,7 +141,7 @@ export function financeData(account, action, period = 'month', now = new Date())
     const byId = new Map(students.map((student) => [student.id, student]));
     if (action === 'history') return { range, list: list.sort((a, b) => b.date.localeCompare(a.date)).map((payment) => {
       const student = byId.get(payment.studentId);
-      return { ...payment, studentName: shortField([student?.firstName, student?.lastName].filter(Boolean).join(' ')) };
+      return { ...payment, studentName: shortField([student?.firstName, student?.lastName].filter(Boolean).join(' ') || payment.name) };
     }) };
     return { range, list: sumPaymentsBy(list, (payment) => payment[action] || byId.get(payment.studentId)?.[action]) };
   }
@@ -113,7 +173,7 @@ export function financeListTable(action, data) {
   const heading = `📅 ${rangeLabel(data.range)}`;
   if (!entries.length) return { text: `${heading}\n\nNatija topilmadi.`, pages: [] };
   const columns = action === 'history'
-    ? [['Sana', 10], ['O‘quvchi', 18], ['Guruh / kurs', 16], ['Summa (UZS)', 11, true]]
+    ? [['Sana', 10], ['To‘lovchi', 18], ['Guruh / kurs', 16], ['Summa (UZS)', 11, true]]
     : [[action === 'course' ? 'Kurs' : 'Guruh', 24], ['Tushum (UZS)', 12, true]];
   const rows = action === 'history'
     ? entries.map((row) => [row.date.slice(0, 10), row.studentName || '—',

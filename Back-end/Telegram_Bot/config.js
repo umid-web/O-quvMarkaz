@@ -18,10 +18,12 @@ export function telegramConfig(env = process.env) {
 
 export function notificationConfig(env = process.env) {
   const time = env.TELEGRAM_SUMMARY_TIME?.trim();
+  const scheduleTime = env.TELEGRAM_SCHEDULE_TIME?.trim();
   return {
     alerts: env.TELEGRAM_ALERTS_ENABLED?.trim().toLowerCase() !== 'false',
     daily: env.TELEGRAM_DAILY_SUMMARY_ENABLED?.trim().toLowerCase() !== 'false',
-    time: /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time || '') ? time : '21:00',
+    time: /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time || '') ? time : '22:00',
+    scheduleTime: /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime || '') ? scheduleTime : '23:00',
     tickMs: setting(env.TELEGRAM_NOTIFICATION_TICK_SECONDS, 5, 2, 60) * 1000,
     attempts: setting(env.TELEGRAM_NOTIFICATION_MAX_ATTEMPTS, 5, 1, 20),
     retryMs: setting(env.TELEGRAM_NOTIFICATION_RETRY_SECONDS, 30, 2, 86400) * 1000,

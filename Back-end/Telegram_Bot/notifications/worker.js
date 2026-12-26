@@ -7,7 +7,8 @@ import { atomic, recordSystemEvent } from './events.js';
 import { alertMessage, subscribed } from './recipients.js';
 import { scanDebts } from './debts.js';
 import { monthlyDebtReport } from './debtReport.js';
-import { scheduleDaily, summaryMessage } from './summary.js';
+import { scheduleDaily, scheduleNextDayLessons, summaryMessage } from './summary.js';
+import { nextDayScheduleMessage, tomorrowInTashkent } from '../schedule.js';
 
 function claim(now, config) {
   return atomic(() => {
@@ -42,6 +43,11 @@ function messageFor(row, now, config) {
     if (!config.daily || day !== JSON.parse(row.payload).day) return null;
     return summaryMessage(account, now);
   }
+  if (row.type === 'next_day_schedule') {
+    const next = tomorrowInTashkent(now);
+    if (next.date !== JSON.parse(row.payload).date) return null;
+    return nextDayScheduleMessage(account, next.day, next.date);
+  }
   if (!config.alerts && row.type !== 'system') return null;
   if (row.type === 'monthly_debt_report') {
     if (day.slice(0, 7) !== JSON.parse(row.payload).month || !subscribed(account, 'debts')) return null;
@@ -71,7 +77,9 @@ export async function deliverOne({ sendMessage, sendDocument }, now, config, log
   }
   const started = Date.now();
   try {
-    if (typeof message === 'string') await sendMessage(row.telegram_id, message);
+    if (Array.isArray(message)) {
+      for (const part of message) await sendMessage(row.telegram_id, part);
+    } else if (typeof message === 'string') await sendMessage(row.telegram_id, message);
     else await sendDocument(row.telegram_id, message);
   } catch (error) {
     const uncertain = error?.deliveryUncertain;
@@ -106,6 +114,7 @@ export function startNotificationWorker(transport, { config = notificationConfig
     try {
       if (config.alerts || config.daily) scanDebts(date, config);
       scheduleDaily(date, config);
+      scheduleNextDayLessons(date, config);
       const day = tashkentDate(date);
       if (cleanupDay !== day) {
         const cutoff = date.getTime() - config.retentionDays * 86_400_000;

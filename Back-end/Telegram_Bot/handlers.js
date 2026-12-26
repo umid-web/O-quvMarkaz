@@ -1,7 +1,7 @@
 import { Markup } from 'telegraf';
 import { accountProfile, can, roleFor } from '../permissions.js';
 import { codePattern, linkedAccount, redeemBindingCode } from './binding.js';
-import { canReadFinance, financeData, financeListTable, financeSummaryTable, formatFinance } from './finance.js';
+import { canReadFinance, financeData, financeListTable, financeSummaryTable, formatFinance, historyPeriodOptions, parseFinanceDateInput } from './finance.js';
 import { financeMenu, financeSelection } from './financeMenu.js';
 import { canSearch, parseSearch, paymentPeriods, paymentRange, searchAllTables, searchButtonKind,
   searchHelp, searchLabels, searchPage, searchTitle, studentGroups } from './search.js';
@@ -39,6 +39,7 @@ function linkedIdentity(account) {
 
 export function installTelegramHandlers(bot, call, signal, sendDocument, setBotPhoto) {
   const pendingPhotos = new Map();
+  const pendingFinanceDates = new Map();
   const paymentEntry = createPaymentEntry();
   const reply = (ctx, text, extra) => call('sendMessage', { chat_id: ctx.chat.id, text, ...extra });
   const panel = (ctx, title, body, extra, styling) => {
@@ -200,6 +201,33 @@ export function installTelegramHandlers(bot, call, signal, sendDocument, setBotP
     if (staffResponse) return staffResponse;
     const paymentResponse = paymentEntry.handle(account, telegramId, text, (body, keyboard) => paymentPanel(ctx, account, body, keyboard));
     if (paymentResponse) return paymentResponse;
+    const dateRequest = pendingFinanceDates.get(telegramId);
+    if (dateRequest) {
+      pendingFinanceDates.delete(telegramId);
+      if (dateRequest.accountId !== account.id) return menu(ctx);
+      const range = parseFinanceDateInput(text, dateRequest.range);
+      if (!range) return panel(ctx, 'To\u2018lovlar tarixi', dateRequest.range
+        ? 'Oraliqni YYYY-MM-DD \u2013 YYYY-MM-DD ko\u2018rinishida kiriting. Masalan, 2026-11-01 \u2013 2026-11-28.'
+        : 'Sanani YYYY-MM-DD yoki DD.MM.YYYY ko\u2018rinishida kiriting. Masalan, 2026-11-28.',
+      menuKeyboard(['Tarix \u00b7 Bugun', 'Tarix \u00b7 Oxirgi 7 kun', 'Tarix \u00b7 Shu oy', 'Tarix \u00b7 Sana kiritish', 'Tarix \u00b7 Sana oralig\u2018i'], 'Davrni tanlang', '\ud83d\udcb0 Moliya'));
+      return tablePanel(ctx, '\ud83d\udcca To\u2018lovlar tarixi', financeListTable('history', financeData(account, 'history', range)), { back: '\ud83d\udcb0 Moliya' });
+    }
+    if (text === 'Tarix \u00b7 Sana kiritish' || text === 'Tarix \u00b7 Sana oralig\u2018i') {
+      const isRange = text.endsWith('oralig\u2018i');
+      pendingFinanceDates.set(telegramId, { accountId: account.id, range: isRange });
+      return panel(ctx, 'To\u2018lovlar tarixi', isRange
+        ? 'Boshlanish va tugash sanalarini YYYY-MM-DD \u2013 YYYY-MM-DD ko\u2018rinishida yozing.'
+        : 'Sanani YYYY-MM-DD yoki DD.MM.YYYY ko\u2018rinishida yozing.');
+    }
+    const historyPeriods = historyPeriodOptions();
+    if (text === 'Tarix \u00b7 Oy tanlash' || text === 'Tarix \u00b7 Hafta tanlash') {
+      const choices = text.endsWith('Oy tanlash') ? historyPeriods.months : historyPeriods.weeks;
+      return panel(ctx, '\ud83d\udcca To\u2018lovlar tarixi', 'Kerakli davrni tanlang.',
+        menuKeyboard(choices.map(({ label }) => label), 'Oy yoki haftani tanlang', 'To\u2018lovlar tarixi'));
+    }
+    const selectedHistoryPeriod = [...historyPeriods.months, ...historyPeriods.weeks].find(({ label }) => label === text);
+    if (selectedHistoryPeriod) return tablePanel(ctx, '\ud83d\udcca To\u2018lovlar tarixi',
+      financeListTable('history', financeData(account, 'history', selectedHistoryPeriod.range)), { back: 'To\u2018lovlar tarixi' });
     const requestedSchedule = scheduleSelection(text);
     if (requestedSchedule) {
       if (!canViewSchedule(account)) return reply(ctx, 'Dars jadvalini ko‘rish huquqi yo‘q.');
@@ -247,6 +275,8 @@ export function installTelegramHandlers(bot, call, signal, sendDocument, setBotP
     }
     if (selection) {
       const { action, period } = selection;
+      if (action === 'historyMenu') return panel(ctx, '\ud83d\udcca To\u2018lovlar tarixi', 'Kerakli kun yoki davrni tanlang.',
+        menuKeyboard(['Tarix \u00b7 Bugun', 'Tarix \u00b7 Oxirgi 7 kun', 'Tarix \u00b7 Shu oy', 'Tarix \u00b7 Hafta tanlash', 'Tarix \u00b7 Oy tanlash', 'Tarix \u00b7 Sana kiritish', 'Tarix \u00b7 Sana oralig\u2018i'], 'Davrni tanlang', '\ud83d\udcb0 Moliya'));
       const data = financeData(account, action, period);
       if (action === 'debt') {
         const { text: heading, table } = financeSummaryTable(action, data);

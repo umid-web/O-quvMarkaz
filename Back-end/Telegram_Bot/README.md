@@ -49,7 +49,9 @@ Biznes hodisalari tranzaksiyada saqlanadi. Navbat qabul qiluvchini akkaunt va Te
 
 Kunlik hisobotda sana, faol va yangi o‘quvchi va guruhlar, muhim hodisalar, tushum, xarajat, sof natija, to‘lovlar soni, qarzdorlik va kechagi ko‘rsatkichlar bilan taqqoslash tegishli ruxsatlarga qarab chiqadi. Kechagi qarzdorlik so‘nggi saqlangan kunlik suratdan olinadi. Surat mavjud bo‘lmasa bu holat hisobotda ko‘rsatiladi. Oldingi qiymat nol bo‘lsa foiz chiqarilmaydi.
 
-Scheduler **Asia/Tashkent** bo‘yicha har kuni belgilangan vaqtda ishga tushadi. Server shu kun ichida qayta yoqilsa, o‘sha kunning hisoboti navbatga olinadi. O‘tib ketgan kunlarning hisobotlari yuborilmaydi. Haftalik, oylik va yillik hisobotlarga umumiy davr hisoblash va formatlash funksiyalari tayyor, hozir faqat kunlik yuborish faol.
+Scheduler **Asia/Tashkent** bo‘yicha har kuni belgilangan vaqtda ishga tushadi. Server shu kun ichida qayta yoqilsa, o‘sha kun uchun hali navbatga olinmagan kunlik hisobot va ertangi dars jadvali jo‘natiladi. O‘tib ketgan kunlarning hisobotlari yuborilmaydi. Haftalik, oylik va yillik hisobotlarga umumiy davr hisoblash va formatlash funksiyalari tayyor, hozir faqat kunlik hisobot yuborish faol.
+
+Ertangi dars jadvali har kuni Toshkent vaqti bilan 23:00 da yuboriladi. O‘qituvchiga faqat biriktirilgan guruhlarining darslari, admin va reception akkauntlariga esa to‘liq jadval boradi. Jadval vaqti `TELEGRAM_SCHEDULE_TIME` bilan o‘zgartirilishi mumkin.
 
 Hodisa va qabul qiluvchi juftligi navbatda yagona yozuvga ega. Vaqtinchalik rad etishlar chegaralangan miqdorda qayta uriniladi, Telegram `429` qaytarsa yuborish uning `retry_after` vaqtigacha to‘xtaydi. Telegram xabarni qabul qilgan-qilmagani noma’lum bo‘lib qolsa, masalan javobni kutish vaqti tugasa yoki worker yuborish paytida to‘xtasa, yozuv `failed` va `unknown_outcome` holatiga o‘tadi. Bu holatda avtomatik takroriy jo‘natish bo‘lmaydi.
 
@@ -57,7 +59,8 @@ Hodisa va qabul qiluvchi juftligi navbatda yagona yozuvga ega. Vaqtinchalik rad 
 |---|---|
 | `TELEGRAM_ALERTS_ENABLED` | `true`, biznes va qarzdorlik xabarlari |
 | `TELEGRAM_DAILY_SUMMARY_ENABLED` | `true`, kunlik hisobot |
-| `TELEGRAM_SUMMARY_TIME` | `21:00`, Toshkent vaqti |
+| `TELEGRAM_SUMMARY_TIME` | `22:00`, Toshkent vaqti |
+| `TELEGRAM_SCHEDULE_TIME` | `23:00`, ertangi dars jadvali |
 | `TELEGRAM_NOTIFICATION_TICK_SECONDS` | `5`, navbat tekshiruvlari orasidagi vaqt |
 | `TELEGRAM_NOTIFICATION_MAX_ATTEMPTS` | `5`, dastlabki yuborish bilan birga |
 | `TELEGRAM_NOTIFICATION_RETRY_SECONDS` | `30`, qayta yuborishgacha minimal vaqt |

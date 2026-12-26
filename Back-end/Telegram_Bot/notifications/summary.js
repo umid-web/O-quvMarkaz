@@ -8,6 +8,15 @@ import { enqueue } from './events.js';
 
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
+export function scheduleNextDayLessons(now, config) {
+  if (clock.format(now) < (config.scheduleTime || '22:00')) return false;
+  const today = tashkentDate(now);
+  const next = new Date(`${today}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  const date = next.toISOString().slice(0, 10);
+  return enqueue('next_day_schedule', { id: `schedule:${today}`, payload: { date }, now: now.getTime() });
+}
+
 export function scheduleDaily(now, config) {
   const day = tashkentDate(now);
   if (!config.daily || clock.format(now) < config.time) return false;
